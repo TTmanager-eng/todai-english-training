@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>東大英語トレーニング</title>
+<style>
+:root{--navy:#142b4a;--blue:#3267a8;--bg:#f4f6fa;--line:#dce3ed;--muted:#68778c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#172438;font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif}
+header{background:var(--navy);color:white;padding:22px max(18px,calc((100% - 1040px)/2))}
+header h1{font-size:22px;margin:0 0 5px}header p{margin:0;color:#c9d6e6;font-size:13px}
+main{max-width:1040px;margin:24px auto;padding:0 16px 50px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+button,.tab{border:0;border-radius:10px;padding:11px 15px;background:#e5ebf3;color:#1d3554;font-weight:650;cursor:pointer}
+button.primary,.tab.active{background:var(--blue);color:white}button:disabled{opacity:.5;cursor:not-allowed}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px;box-shadow:0 3px 14px #142b4a0a}
+h2{font-size:18px;margin:0 0 14px;color:var(--navy)}h3{font-size:15px;margin:18px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.stat{padding:16px;border-radius:13px;background:#f1f5fa}.stat small{color:var(--muted)}.stat strong{display:block;font-size:26px;color:var(--navy);margin-top:4px}
+label{display:block;font-weight:650;font-size:13px;margin:12px 0 6px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;background:white}
+textarea{min-height:125px;resize:vertical}.muted{color:var(--muted);font-size:13px}.question{white-space:pre-wrap;line-height:1.8;background:#f7f9fc;border-radius:10px;padding:15px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
+.hidden{display:none!important}.pill{display:inline-block;background:#e9f0fa;color:#285487;padding:4px 9px;border-radius:99px;font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}th{color:var(--muted)}
+.notice{background:#fff8e8;border:1px solid #f0dfb5;padding:12px;border-radius:10px;font-size:13px}.auto-box{background:#eef4fb;border:1px solid #d4e1f1;padding:14px;border-radius:12px;margin:12px 0}.auto-box strong{color:var(--navy)}.question-status{display:block;margin-top:10px;line-height:1.6}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:15px}
+.calendar-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.calendar-weekday{text-align:center;font-size:12px;color:var(--muted);padding:6px 0}
+.calendar-day{min-height:112px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:7px;min-width:0}
+.calendar-day.empty{background:transparent;border:0}
+.calendar-day.today{border:2px solid var(--blue)}
+.calendar-date{font-weight:750;font-size:13px;margin-bottom:5px}
+.calendar-check{display:flex;align-items:center;gap:4px;font-size:11px;margin:5px 0;color:#34445a;white-space:nowrap}
+.calendar-check input{width:auto;margin:0;accent-color:var(--blue)}
+.calendar-legend{font-size:12px;color:var(--muted);margin-top:10px}
+.danger{background:#fff0f0;color:#a32121;padding:7px 10px;border:1px solid #f0caca}
+@media(max-width:600px){.calendar-grid{gap:3px}.calendar-day{min-height:100px;padding:4px}.calendar-check{font-size:10px;gap:2px}.calendar-date{font-size:12px}}
+@media(max-width:600px){.panel{padding:15px}header{padding:18px}header h1{font-size:19px}}
+</style>
+</head>
+<body>
+<header><h1>東大英語トレーニング</h1><p>2027年度 東京大学入試対策｜和文英訳・英文和訳</p></header>
+<main>
+<nav>
+<button class="tab active" data-tab="home">ホーム</button>
+<button class="tab" data-tab="practice">演習</button>
+<button class="tab" data-tab="history">学習履歴</button>
+<button class="tab" data-tab="analysis">弱点分析</button>
+<button class="tab" data-tab="manage">問題・データ管理</button>
+</nav>
+
+<section id="home" class="view">
+<div class="panel"><h2>今日の演習</h2><p id="todayLine" class="muted"></p>
+<div class="grid">
+<div class="stat"><small>和文英訳</small><strong>月〜金・1題</strong><span class="muted">論理関係を含む日本語を自然な英語に</span></div>
+<div class="stat"><small>英文和訳</small><strong>月〜土・1題</strong><span class="muted">複雑な構文把握と文脈に応じた訳語選択</span></div>
+</div><p style="margin-top:16px"><button class="primary" onclick="showTab('practice')">演習を始める</button></p></div>
+<div class="grid">
+<div class="stat"><small>提出済み</small><strong id="countAll">0</strong></div>
+<div class="stat"><small>平均点</small><strong id="avgAll">—</strong></div>
+<div class="stat"><small>和文英訳 平均</small><strong id="avgEn">—</strong></div>
+<div class="stat"><small>英文和訳 平均</small><strong id="avgJa">—</strong></div>
+</div>
+<div class="panel"><h2>学習カレンダー</h2><p class="muted">実施した日にチェックを入れてください。和文英訳と英文和訳は別々に記録されます。チェックは自動保存されます。</p><div class="calendar-head"><button type="button" onclick="changeCalendarMonth(-1)">‹ 前月</button><strong id="calendarTitle"></strong><button type="button" onclick="changeCalendarMonth(1)">翌月 ›</button></div><div id="studyCalendar" class="calendar-grid"></div><p class="calendar-legend">青枠：今日　／　チェック：その日に演習を実施</p></div>
+<div class="panel"><h2>使い方</h2><ol class="muted"><li>「演習」で「新しい問題を生成」を押すと、問題が自動表示されます（手入力も可能）。</li><li>提出すると、採点用プロンプトを作成できます。</li><li>そのプロンプトをChatGPTに送り、採点結果を受け取ります。</li><li>採点結果を記録すると、履歴・分析に反映されます。</li><li>添削票はブラウザの「印刷」からPDF保存できます。</li></ol>
+<div class="notice">AI接続設定を保存するとCloudflare Workers AIで新作問題を生成し、自動採点できます。未接続時は内蔵問題バンクを利用します。出題履歴と学習データはブラウザ内に保存します。同じ端末・同じブラウザで利用してください。クラウド同期は未対応です。学習データは引き続き定期的にバックアップしてください。</div></div>
+</section>
+
+<section id="practice" class="view hidden">
+<div class="panel"><h2>演習</h2>
+<div class="row"><div><label>演習種類</label><select id="kind"><option value="和文英訳">和文英訳</option><option value="英文和訳">英文和訳</option></select></div></div>
+<div class="auto-box"><strong>新しい問題を生成</strong><p class="muted">AI接続済みなら、約100字を目安に、物語・芸術・日常生活・人間関係・自然・学問など幅広い題材から新作問題を生成し、品質審査を通過した問題を表示します。文字数は固定せず、生成に失敗した場合は再度ボタンを押してください。未接続時のみ内蔵問題バンクを使います。解答・ヒントは表示しません。</p><button type="button" class="primary" onclick="loadDailyQuestion()">新しい問題を生成</button> <span id="questionStatus" class="muted question-status" role="status" aria-live="polite"></span></div>
+<label>問題文</label><textarea id="prompt" placeholder="「新しい問題を生成」を押すと問題が表示されます。手入力も可能です。"></textarea>
+<label>自分の解答</label><textarea id="answer" placeholder="ここに解答を入力してください"></textarea>
+<div class="row"><button class="primary" onclick="submitAnswer()">解答を提出して保存</button><button onclick="makePrompt()">採点用プロンプトを作成</button><button onclick="gradeWithAI()">AIで採点してPDFを作成</button></div>
+<p class="muted">提出後も模範解答はこの画面には表示されません。採点はChatGPTに生成したプロンプトを送って行います。</p>
+<div id="submitted" class="notice hidden"></div>
+</div>
+<div class="panel"><h2>採点結果を記録</h2>
+<label>対象の提出ID</label><input id="scoreId" placeholder="提出後に表示されるID">
+<div class="row"><div><label>総合得点（10点満点）</label><input id="score" type="number" min="0" max="10" step=".5"></div><div><label>文法（10点満点）</label><input id="grammar" type="number" min="0" max="10" step=".5"></div><div><label>語法（10点満点）</label><input id="usage" type="number" min="0" max="10" step=".5"></div><div><label>構文（10点満点）</label><input id="syntax" type="number" min="0" max="10" step=".5"></div><div><label>語彙・自然さ（10点満点）</label><input id="vocab" type="number" min="0" max="10" step=".5"></div></div>
+<label>添削・改善例・解説</label><textarea id="feedback" placeholder="ChatGPTの添削内容を貼り付けてください"></textarea>
+<button class="primary" onclick="saveScore()">採点結果を保存して添削PDFを開く</button>
+</div>
+</section>
+
+<section id="history" class="view hidden"><div class="panel"><h2>学習履歴</h2><div class="row"><button onclick="exportCSV()">CSVを書き出す</button><button onclick="exportJSON()">バックアップ（JSON）</button></div><div style="overflow:auto;margin-top:12px"><table><thead><tr><th>日付</th><th>種類</th><th>得点</th><th>状態</th><th>操作</th></tr></thead><tbody id="historyRows"></tbody></table></div></div></section>
+<section id="analysis" class="view hidden"><div class="panel"><h2>得点・弱点分析</h2><div class="grid"><div class="stat"><small>和文英訳平均</small><strong id="aEn">—</strong></div><div class="stat"><small>英文和訳平均</small><strong id="aJa">—</strong></div><div class="stat"><small>全体平均</small><strong id="aAll">—</strong></div></div><h3>項目別平均（各項目を独立して10点満点で評価）</h3><div id="weakness" class="muted">採点結果を記録すると分析が表示されます。</div><h3>得点推移</h3><div id="trend" class="muted"></div></div></section>
+<section id="manage" class="view hidden"><div class="panel"><h2>問題・データ管理</h2><p class="muted">学習データと自動出題履歴はこのブラウザのローカルストレージに保存されます。端末変更やブラウザデータ消去に備え、定期的にバックアップしてください。自動出題履歴は学習データとは別キーで管理されます。</p><label>バックアップJSONを読み込む</label><input id="importFile" type="file" accept="application/json"><button onclick="importJSON()">読み込む</button><h3>AI接続設定（Cloudflare Workers AI）</h3>
+<p class="muted">Cloudflare Workerを通じて新作問題の生成と答案の自動採点を行います。接続パスワードはこのブラウザ内に保存され、Workerへの通信時にのみ送信されます。</p>
+<label>Worker URL</label><input id="workerUrl" type="url" placeholder="https://your-worker.workers.dev">
+<label>接続パスワード（APP_PASSWORD）</label><input id="workerPassword" type="password" autocomplete="new-password" placeholder="Cloudflareに登録したSecretの値">
+<div class="row"><button class="primary" onclick="saveAISettings()">AI接続設定を保存</button><button onclick="testAIConnection()">接続テスト</button></div>
+<p id="aiStatus" class="muted" aria-live="polite">接続設定はまだ確認されていません。</p>
+<h3>データを全消去</h3><button onclick="clearData()">全データを削除</button></div></section>
+</main><footer>東大英語トレーニング｜個人学習用プロトタイプ</footer>
+<script>
+
+const KEY='todaiEnglishTraining_v1';let records=JSON.parse(localStorage.getItem(KEY)||'[]');let currentId='';
+const QUESTION_KEY='todaiEnglishQuestionHistory_v1';
+let questionHistory=JSON.parse(localStorage.getItem(QUESTION_KEY)||'[]');
+const STUDY_KEY='todaiEnglishStudyCalendar_v1';
+let studyLog=JSON.parse(localStorage.getItem(STUDY_KEY)||'{}');
+let calendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);
+
+// 問題バンク方式の自動出題。解答・ヒントは問題画面に含めない。
+// 各問題は一度使うと履歴に登録され、同じ演習種別では一巡するまで再使用しない。
+const QUESTION_BANK={
+'和文英訳':[
+'新しい知識を身につけることは大切だが、それ以上に、自分がすでに知っていることを疑ってみる姿勢が重要なのかもしれない。',
+'便利な道具が増えるほど、私たちは自分の頭で考える時間を意識して確保する必要がある。',
+'他人の意見に耳を傾けることは大切だが、賛成する前にその理由を自分で確かめるべきだ。',
+'失敗を避けようとするあまり何もしなければ、成功する機会だけでなく学ぶ機会も失ってしまう。',
+'情報を簡単に手に入れられる時代だからこそ、何を知るべきかを選ぶ力が求められている。',
+'人は自分と異なる考えに出会ったとき、初めて自分の価値観を深く理解できることがある。',
+'時間を効率よく使うことは重要だが、すべての時間を予定で埋めればよいというわけではない。',
+'科学技術の進歩は多くの問題を解決してきたが、新しい問題を生み出すこともある。',
+'何かを本当に理解したと言えるのは、それを自分の言葉で説明できるようになったときだ。',
+'他人からの評価を気にしすぎると、自分が本当に大切にしたいものを見失うことがある。',
+'異なる文化を理解するには、相手を自分の基準で判断するのではなく、その背景を知ろうとする姿勢が必要だ。',
+'読書の価値は、知識を得ることだけでなく、自分とは異なる人生を想像できるようになることにもある。',
+'選択肢が多いことは自由につながるとは限らず、ときには決断を難しくする。',
+'社会の変化に対応するためには、過去の成功体験に頼りすぎないことが大切である。',
+'本当の対話は、自分の考えを伝えることだけでなく、相手の考えによって自分が変わる可能性を認めることから始まる。',
+'誰もが同じ情報を得られるようになっても、その情報をどう解釈するかによって結論は大きく異なる。',
+'忙しい毎日の中で立ち止まる時間を持つことは、前に進むためにも必要なのかもしれない。',
+'教育の目的は正しい答えを覚えることだけではなく、何が問題なのかを自分で見つける力を育てることにある。',
+'他人を助けることは相手のためになるだけでなく、自分の考え方を見直すきっかけにもなる。',
+'過去を振り返ることに意味があるのは、同じことを繰り返さないために未来の行動を変えられる場合である。',
+'何かを選ぶということは、ほかの可能性を手放すことでもある。',
+'正確さを求めることは大切だが、間違いを恐れて発言しなければ、新しい考えは生まれにくい。',
+'人間関係を長く保つためには、意見の違いをなくすことよりも、違いを受け入れることが重要だ。',
+'技術が人間の能力を補うようになっても、何のためにそれを使うのかを決める責任は人間に残る。',
+'自分にとって当たり前のことが、別の時代や場所では当たり前ではないと気づくことがある。',
+'学ぶことを楽しめるようになると、結果だけでなく、そこに至る過程にも価値を見いだせる。',
+'公平であることは、すべての人を同じように扱うことと必ずしも同じではない。',
+'十分な時間をかけて考えた結論であっても、新しい事実が見つかれば見直す必要がある。',
+'他人の成功をうらやむより、その人がどのような努力を重ねたのかを考える方が自分の成長につながる。',
+'私たちは便利さを手に入れる一方で、その便利さのために何を失っているのかも考えなければならない。'
+],
+'英文和訳':[
+'What makes an idea difficult to accept is not always its complexity; sometimes it is the fact that accepting it would require us to reconsider beliefs we have held for years.',
+'We tend to think that having more information will make our decisions better, but information is useful only when we know which parts deserve our attention.',
+'The ability to change one’s mind is often mistaken for a lack of confidence, although it may actually reflect a willingness to take evidence seriously.',
+'It is easy to praise people for being independent thinkers, but much harder to accept the conclusions they reach when those conclusions challenge our own assumptions.',
+'The past does not determine the future, yet the way we understand the past can limit the possibilities we are able to imagine.',
+'People sometimes defend a familiar way of doing things not because it works particularly well, but because they cannot easily picture an alternative.',
+'Although technology can make communication faster, it cannot by itself ensure that people understand one another.',
+'What we call common sense is often no more than a collection of assumptions that have become invisible through repetition.',
+'Education should not merely prepare students to answer questions whose solutions are already known; it should also help them recognize questions that have not yet been asked.',
+'The more confidently a person speaks, the more carefully we should consider whether confidence is supported by evidence.',
+'We often discover what matters to us only when circumstances force us to choose between things that we would prefer not to compare.',
+'Being aware of our limitations does not necessarily make us less ambitious; it may allow us to direct our efforts more wisely.',
+'An explanation can be logically correct and still fail to persuade, if it ignores the experiences that have shaped the listener’s view.',
+'People rarely notice how strongly their expectations influence what they see, because those expectations often feel like part of the world itself.',
+'To understand a tradition, we must ask not only how it began but also what purpose it continues to serve for the people who maintain it.',
+'The fact that a problem has no simple solution does not mean that every possible response is equally reasonable.',
+'We may learn more from a conversation in which we are forced to explain our doubts than from one in which everyone quickly agrees.',
+'Scientific progress depends not only on finding answers but also on recognizing when a question has been framed in the wrong way.',
+'It is sometimes more revealing to examine what a society chooses to ignore than to study the values it openly claims to support.',
+'The freedom to make choices becomes meaningful only when we are prepared to accept responsibility for their consequences.',
+'Although memory gives us a sense of continuity, it is not a faithful record of the past; what we remember is shaped by what we believe today.',
+'When people describe an experience as ordinary, they may simply mean that they have never had a reason to look at it closely.',
+'The purpose of criticism is not necessarily to reject an idea, but to discover which parts of it can survive careful examination.',
+'We cannot know in advance which experiences will prove important, and that uncertainty is one reason to remain open to unfamiliar opportunities.',
+'The difficulty lies not in recognizing that change is necessary, but in deciding which familiar practices should be abandoned and which deserve to be preserved.',
+'An individual may be free to express an opinion, yet that freedom alone does not guarantee that the opinion will be heard or taken seriously.',
+'What appears to be a lack of interest may sometimes be a person’s reluctance to engage with a subject that seems inaccessible.',
+'The value of a question is not measured only by how quickly it can be answered, but also by how much it changes the way we think.',
+'People often assume that disagreement is an obstacle to cooperation, although it can reveal problems that agreement would leave unnoticed.',
+'To make sense of the present, we need more than accurate facts; we also need to understand the relationships that connect them.'
+]
+};
+
+async function loadDailyQuestion(){
+ const kind=$('kind').value;
+ const generationDate=localDateString(new Date());
+ const cfg=getAISettings();
+
+ // 日付による再利用・出題曜日の制限は設けず、ボタンを押すたびに新しい問題を生成する。
+ if(cfg.url&&cfg.password){
+  $('questionStatus').textContent='Cloudflare Workers AIで新しい問題を生成しています…';
+  const btn=document.querySelector('.auto-box button');if(btn)btn.disabled=true;
+  try{
+   const previous=[...new Set([...questionHistory.filter(q=>q.kind===kind).map(q=>q.prompt||(Number.isInteger(q.index)?QUESTION_BANK[kind][q.index]:'')),...records.filter(r=>r.kind===kind).map(r=>r.prompt)].filter(Boolean))].slice(-60);
+   const data=await callWorker('/api/generate',{kind,previous});
+   const prompt=String(data.prompt||'').trim();if(!prompt)throw new Error('AIから問題文が返りませんでした。');
+   questionHistory.push({kind,date:generationDate,prompt,source:'ai',generatedAt:new Date().toISOString()});
+   localStorage.setItem(QUESTION_KEY,JSON.stringify(questionHistory));
+   $('prompt').value=prompt;$('answer').value='';
+   $('questionStatus').textContent='新しい問題を生成しました。続けてボタンを押せば、同じ日に何問でも生成できます。';
+   return;
+  }catch(e){
+   // 生成失敗時は詳細な内部エラーや文字数の理由を画面に出さず、再試行を促す。
+   $('questionStatus').textContent='問題をうまく生成できませんでした。短すぎたり長すぎたりする場合もあります。お手数ですが、もう一度「新しい問題を生成」ボタンを押してください。';
+   return;
+  }finally{if(btn)btn.disabled=false;}
+ }
+
+ const bank=QUESTION_BANK[kind];
+ const used=questionHistory.filter(q=>q.kind===kind).map(q=>q.index).filter(Number.isInteger);
+ const unused=bank.map((_,i)=>i).filter(i=>!used.includes(i));
+ if(!unused.length){
+  $('questionStatus').textContent='内蔵問題バンクの問題を一巡しました。さらに新作問題を出すには、AI接続を設定してください。';
+  return;
+ }
+ const index=unused[Math.floor(Math.random()*unused.length)];
+ questionHistory.push({kind,date:generationDate,index,source:'bank'});
+ localStorage.setItem(QUESTION_KEY,JSON.stringify(questionHistory));
+ $('prompt').value=bank[index];$('answer').value='';
+ $('questionStatus').textContent='内蔵問題バンクから新しい問題を表示しました。続けてボタンを押すと別の問題に進みます。AI出題を使うには「問題・データ管理」で接続設定をしてください。';
+}
+const $=id=>document.getElementById(id);
+function save(){localStorage.setItem(KEY,JSON.stringify(records));render()}
+const AI_CONFIG_KEY='todaiEnglishAIConfig_v1';
+const DEFAULT_WORKER_URL='https://todai-english-training-api.toui-tt2775.workers.dev';
+function getAISettings(){try{return JSON.parse(localStorage.getItem(AI_CONFIG_KEY)||'{}')}catch{return {}}}
+function saveAISettings(){
+ const url=$('workerUrl').value.trim().replace(/\/+$/,'');const password=$('workerPassword').value;
+ if(!url||!/^https:\/\//i.test(url)){alert('https:// から始まるWorker URLを入力してください。');return;}
+ if(!password){alert('接続パスワードを入力してください。');return;}
+ localStorage.setItem(AI_CONFIG_KEY,JSON.stringify({url,password}));$('aiStatus').textContent='設定を保存しました。接続テストを実行してください。';alert('AI接続設定を保存しました。');
+}
+async function callWorker(path,payload){
+ const cfg=getAISettings();if(!cfg.url||!cfg.password)throw new Error('先に「問題・データ管理」でWorker URLと接続パスワードを保存してください。');
+ const response=await fetch(cfg.url+path,{method:'POST',headers:{'Content-Type':'application/json','X-App-Password':cfg.password},body:JSON.stringify(payload||{})});
+ let data;try{data=await response.json()}catch{throw new Error('WorkerからJSON以外の応答が返りました。');}
+ if(!response.ok)throw new Error(data.error||('HTTP '+response.status));return data;
+}
+async function testAIConnection(){
+ $('aiStatus').textContent='接続を確認しています…';
+ try{const data=await callWorker('/api/health',{});$('aiStatus').textContent='接続成功：'+(data.provider||'Workers AI')+' / '+(data.model||'モデル確認済み');alert('Cloudflare Workers AIへの接続に成功しました。');}
+ catch(e){$('aiStatus').textContent='接続失敗：'+e.message;alert('接続に失敗しました。\n'+e.message);}
+}
+async function gradeWithAI(){
+ const id=$('scoreId').value||currentId;const r=records.find(x=>x.id===id);if(!r){alert('先に答案を提出して保存してください。');return;}
+ const btns=[...document.querySelectorAll('button')];const btn=btns.find(b=>b.getAttribute('onclick')==='gradeWithAI()');if(btn)btn.disabled=true;
+ $('submitted').classList.remove('hidden');$('submitted').textContent='AIが答案を採点しています。しばらくお待ちください…';
+ try{
+  const result=await callWorker('/api/grade',{kind:r.kind,prompt:r.prompt,answer:r.answer});
+  r.score=result.score;r.grammar=result.grammar;r.usage=result.usage;r.syntax=result.syntax;r.vocab=result.vocab;r.feedback=result.feedback;r.gradedAt=new Date().toISOString();save();
+  $('scoreId').value=r.id;$('score').value=r.score;$('grammar').value=r.grammar;$('usage').value=r.usage;$('syntax').value=r.syntax;$('vocab').value=r.vocab;$('feedback').value=r.feedback;
+  $('submitted').textContent='AI採点が完了しました。総合得点：'+r.score+'/10。添削票を開きます。';printRecord(r.id);
+ }catch(e){$('submitted').textContent='AI採点に失敗しました：'+e.message;alert('AI採点に失敗しました。\n'+e.message);}
+ finally{if(btn)btn.disabled=false;}
+}
+function showTab(t){document.querySelectorAll('.view').forEach(x=>x.classList.add('hidden'));$(t).classList.remove('hidden');document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===t));render()}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+function avg(a){return a.length?(a.reduce((sum,x)=>sum+Number(x.score),0)/a.length).toFixed(1)+'/10':'—'}
+function scored(){return records.filter(x=>x.score!==null&&x.score!==undefined&&Number.isFinite(Number(x.score)))}
+function saveStudyLog(){localStorage.setItem(STUDY_KEY,JSON.stringify(studyLog));renderCalendar()}
+function markStudy(date,kind,checked){
+ if(!studyLog[date])studyLog[date]={};
+ studyLog[date][kind]=!!checked;
+ if(!studyLog[date]['和文英訳']&&!studyLog[date]['英文和訳'])delete studyLog[date];
+ saveStudyLog();
+}
+function changeCalendarMonth(delta){calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+delta,1);renderCalendar()}
+function renderCalendar(){
+ const title=$('calendarTitle'),root=$('studyCalendar');if(!title||!root)return;
+ const year=calendarMonth.getFullYear(),month=calendarMonth.getMonth();
+ title.textContent=`${year}年${month+1}月`;
+ const weekdays=['日','月','火','水','木','金','土'];
+ let html=weekdays.map(d=>`<div class="calendar-weekday">${d}</div>`).join('');
+ const first=new Date(year,month,1).getDay(),last=new Date(year,month+1,0).getDate();
+ for(let i=0;i<first;i++)html+='<div class="calendar-day empty"></div>';
+ const today=localDateString(new Date());
+ for(let day=1;day<=last;day++){
+  const date=`${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+  const entry=studyLog[date]||{};
+  html+=`<div class="calendar-day ${date===today?'today':''}"><div class="calendar-date">${day}</div><label class="calendar-check"><input type="checkbox" ${entry['和文英訳']?'checked':''} onchange="markStudy('${date}','和文英訳',this.checked)">英訳</label><label class="calendar-check"><input type="checkbox" ${entry['英文和訳']?'checked':''} onchange="markStudy('${date}','英文和訳',this.checked)">和訳</label></div>`;
+ }
+ root.innerHTML=html;
+}
+function localDateString(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+function render(){
+ $('todayLine').textContent=new Date().toLocaleDateString('ja-JP',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
+ let s=scored(),en=s.filter(x=>x.kind==='和文英訳'),ja=s.filter(x=>x.kind==='英文和訳');
+ $('countAll').textContent=records.length;$('avgAll').textContent=avg(s);$('avgEn').textContent=avg(en);$('avgJa').textContent=avg(ja);
+ $('aEn').textContent=avg(en);$('aJa').textContent=avg(ja);$('aAll').textContent=avg(s);
+ $('historyRows').innerHTML=records.slice().reverse().map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.kind)}</td><td>${x.score==null?'未採点':Number(x.score).toFixed(1)+'/10'}</td><td>${x.score==null?'提出済み':'採点済み'}</td><td><button onclick="printRecord('${esc(x.id)}')">添削票</button> <button class="danger" onclick="deleteRecord('${esc(x.id)}')">削除</button></td></tr>`).join('')||'<tr><td colspan="5">まだ記録がありません。</td></tr>';
+ let fields=['grammar','usage','syntax','vocab'],names=['文法','語法','構文','語彙・自然さ'];
+ $('weakness').innerHTML=fields.map((f,i)=>{let a=s.filter(x=>x[f]!=null&&Number.isFinite(Number(x[f])));return `<p>${names[i]}：${a.length?(a.reduce((z,x)=>z+Number(x[f]),0)/a.length).toFixed(1)+'/10 ('+a.length+'件)':'データ不足'}</p>`}).join('');
+ $('trend').innerHTML=s.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(x=>`${esc(x.date)}　${esc(x.kind)}　<strong>${Number(x.score).toFixed(1)}/10</strong>`).join('<br>')||'採点データがありません。';
+ renderCalendar();
+}
+function deleteRecord(id){
+ const r=records.find(x=>x.id===id);if(!r)return;
+ if(!confirm(`提出ID ${id}（${r.date}・${r.kind}）の記録を削除しますか？\n削除後は平均点・弱点分析・得点推移にも含まれません。この操作は取り消せません。`))return;
+ records=records.filter(x=>x.id!==id);
+ if(currentId===id)currentId='';
+ save();
+}
+function submitAnswer(){
+let p=$('prompt').value.trim(),a=$('answer').value.trim();if(!p||!a){alert('問題文と解答を入力してください。');return}
+let id='T'+Date.now().toString(36).toUpperCase();currentId=id;
+const submittedDate=localDateString(new Date()),submittedKind=$('kind').value;
+records.push({id,date:submittedDate,kind:submittedKind,prompt:p,answer:a,score:null,created:new Date().toISOString(),generated:questionHistory.some(q=>q.kind===submittedKind&&q.date===submittedDate&&(q.prompt===p||QUESTION_BANK[submittedKind][q.index]===p))});
+if(!studyLog[submittedDate])studyLog[submittedDate]={};studyLog[submittedDate][submittedKind]=true;localStorage.setItem(STUDY_KEY,JSON.stringify(studyLog));save();
+$('scoreId').value=id;$('submitted').classList.remove('hidden');$('submitted').textContent='提出・保存しました。提出ID：'+id+'　「採点用プロンプトを作成」を押してください。';
+}
+function makePrompt(){let id=$('scoreId').value||currentId,r=records.find(x=>x.id===id);if(!r){alert('先に解答を提出してください。');return}
+let txt=`あなたは東京大学入試英語の厳密な採点者です。問題の難易度に応じて10点満点で採点し、文法的に正しいだけで高得点にしないでください。意味の正確さを最重視し、重要な意味要素・論理関係・譲歩・条件・限定の欠落や誤読を適切に減点してください。\\n\\n採点目安：9.5～10点はほぼ完全、8～9点は軽微な問題のみ、6～7.5点は意味は概ね通るが明確な不正確さあり、4～5.5点は重大な誤りが複数、3.5点以下は大部分が不正確。正当な別解は認め、存在しない誤りを指摘しないでください。\\n\\n演習種類：${r.kind}\\n問題：${r.prompt}\\n答案：${r.answer}\\n\\n出力：総合点、文法・語法・構文・語彙自然さの各10点評価、誤りの指摘、改善答案、模範解答、詳しい解説、復習課題。和文英訳では平易で自然な英語への言い換えを重視。英文和訳では構文解析・修飾関係・文脈に即した語義選択を重視してください。`;
+navigator.clipboard?.writeText(txt).then(()=>alert('採点用プロンプトをコピーしました。ChatGPTに貼り付けてください。')).catch(()=>prompt('この文章をコピーしてください',txt));
+}
+function saveScore(){let id=$('scoreId').value,r=records.find(x=>x.id===id);if(!r){alert('提出IDが見つかりません。');return}
+if($('score').value===''){alert('総合得点を入力してください。');return}let n=Number($('score').value);if(!Number.isFinite(n)||n<0||n>10){alert('総合得点は0〜10で入力してください。');return}
+const subs={};for(const k of ['grammar','usage','syntax','vocab']){const v=$(k).value;const num=v===''?null:Number(v);if(num!==null&&(!Number.isFinite(num)||num<0||num>10)){alert(k+'は0〜10で入力してください。');return;}subs[k]=num;}r.score=n;Object.assign(r,subs);r.feedback=$('feedback').value;save();printRecord(id)}
+function printRecord(id){let r=records.find(x=>x.id===id);if(!r)return;let w=window.open('','_blank');if(!w){alert('ポップアップを許可してください。');return}
+w.document.write(`<!doctype html><html lang="ja"><meta charset="utf-8"><title>添削票 ${r.id}</title><style>body{font-family:Arial,"Noto Sans JP",sans-serif;max-width:800px;margin:35px auto;line-height:1.7;color:#172438}h1{font-size:22px;border-bottom:2px solid #142b4a;padding-bottom:10px}.box{white-space:pre-wrap;background:#f4f6fa;padding:14px;border-radius:8px}.score{font-size:25px;font-weight:bold}button{padding:10px 18px}@media print{button{display:none}}</style><h1>東大英語トレーニング｜添削票</h1><p>${r.date}｜${r.kind}｜提出ID：${r.id}</p><p class="score">総合得点：${r.score==null?'未採点':Number(r.score).toFixed(1)+'/10'}</p><h3>問題文</h3><div class="box">${esc(r.prompt)}</div><h3>自分の解答</h3><div class="box">${esc(r.answer)}</div><h3>項目別評価（各項目10点満点・総合点とは独立）</h3><p>文法：${r.grammar==null?'—':Number(r.grammar).toFixed(1)+'/10'}　語法：${r.usage==null?'—':Number(r.usage).toFixed(1)+'/10'}　構文：${r.syntax==null?'—':Number(r.syntax).toFixed(1)+'/10'}　語彙・自然さ：${r.vocab==null?'—':Number(r.vocab).toFixed(1)+'/10'}</p><h3>添削・改善例・解説</h3><div class="box">${esc(r.feedback||'未入力')}</div><p><button onclick="window.print()">印刷／PDF保存</button></p></html>`);w.document.close()}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function exportJSON(){download('todai-english-backup.json',JSON.stringify({format:'todai-english-backup',version:2,records,questionHistory,studyLog,exportedAt:new Date().toISOString()},null,2),'application/json')}
+function exportCSV(){let rows=[['id','date','kind','prompt','answer','score','grammar','usage','syntax','vocab','feedback'],...records.map(r=>[r.id,r.date,r.kind,r.prompt,r.answer,r.score,r.grammar,r.usage,r.syntax,r.vocab,r.feedback])];download('todai-english-history.csv',rows.map(a=>a.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n'),'text/csv')}
+function download(n,c,t){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:t}));a.download=n;a.click();URL.revokeObjectURL(a.href)}
+function importJSON(){let f=$('importFile').files[0];if(!f)return;let rd=new FileReader();rd.onload=()=>{try{let d=JSON.parse(rd.result);if(Array.isArray(d)){records=d;}else if(d&&Array.isArray(d.records)){records=d.records;questionHistory=Array.isArray(d.questionHistory)?d.questionHistory:[];studyLog=d.studyLog&&typeof d.studyLog==='object'?d.studyLog:{};localStorage.setItem(QUESTION_KEY,JSON.stringify(questionHistory));localStorage.setItem(STUDY_KEY,JSON.stringify(studyLog));}else throw new Error('形式が違います');save();alert('学習記録・出題履歴・学習カレンダーを読み込みました。');}catch(e){alert('JSONを読み込めませんでした。旧形式または本アプリのバックアップJSONを選択してください。');}};rd.readAsText(f)}
+function clearData(){if(confirm('学習記録・出題履歴・学習カレンダーをすべて削除します。この操作は取り消せません。')){records=[];questionHistory=[];studyLog={};localStorage.removeItem(QUESTION_KEY);localStorage.removeItem(STUDY_KEY);save()}}
+const savedAI=getAISettings();$('workerUrl').value=savedAI.url||DEFAULT_WORKER_URL;$('workerPassword').value=savedAI.password||'';if(savedAI.url&&savedAI.password)$('aiStatus').textContent='保存済みの接続設定があります。接続テストで確認してください。';
+$('kind').addEventListener('change',()=>loadDailyQuestion());
+render();
+</script></body></html>
