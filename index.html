@@ -217,13 +217,14 @@ async function loadDailyQuestion(){
   $('questionStatus').textContent='Cloudflare Workers AIで新しい問題を生成しています…';
   const btn=document.querySelector('.auto-box button');if(btn)btn.disabled=true;
   try{
-   const previous=[...new Set([...questionHistory.filter(q=>q.kind===kind).map(q=>q.prompt||(Number.isInteger(q.index)?QUESTION_BANK[kind][q.index]:'')),...records.filter(r=>r.kind===kind).map(r=>r.prompt)].filter(Boolean))].slice(-60);
+   const previous=[...new Set([...records.filter(r=>r.kind===kind).map(r=>r.prompt),...questionHistory.filter(q=>q.kind===kind).map(q=>q.prompt||(Number.isInteger(q.index)?QUESTION_BANK[kind][q.index]:''))].filter(Boolean))].slice(-60);
    const difficulty=getDifficulty();
    const structureHistory=questionHistory
     .filter(q=>q.kind===kind&&typeof q.structureId==='string')
     .map(q=>q.structureId)
     .slice(-60);
-   const data=await callWorker('/api/generate',{kind,previous,difficulty,structureHistory,date:generationDate});
+   const generationIndex=questionHistory.filter(q=>q.kind===kind).length;
+   const data=await callWorker('/api/generate',{kind,previous,difficulty,structureHistory,generationIndex,date:generationDate});
    const prompt=String(data.prompt||'').trim();if(!prompt)throw new Error('AIから問題文が返りませんでした。');
    questionHistory.push({kind,date:generationDate,prompt,difficulty,structureId:data.structureId||null,structureLabel:data.structureLabel||null,secondaryStructureId:data.secondaryStructureId||null,source:'ai',generatedAt:new Date().toISOString()});
    localStorage.setItem(QUESTION_KEY,JSON.stringify(questionHistory));
