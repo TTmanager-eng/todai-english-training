@@ -23,7 +23,7 @@ textarea{min-height:125px;resize:vertical}.muted{color:var(--muted);font-size:13
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
 .hidden{display:none!important}.pill{display:inline-block;background:#e9f0fa;color:#285487;padding:4px 9px;border-radius:99px;font-size:12px}
 table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}th{color:var(--muted)}
-.notice{background:#fff8e8;border:1px solid #f0dfb5;padding:12px;border-radius:10px;font-size:13px}.auto-box{background:#eef4fb;border:1px solid #d4e1f1;padding:14px;border-radius:12px;margin:12px 0}.auto-box strong{color:var(--navy)}.question-status{display:block;margin-top:10px;line-height:1.6}
+.notice{background:#fff8e8;border:1px solid #f0dfb5;padding:12px;border-radius:10px;font-size:13px}.auto-box{background:#eef4fb;border:1px solid #d4e1f1;padding:14px;border-radius:12px;margin:12px 0}.auto-box strong{color:var(--navy)}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:15px}
 .calendar-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
 .calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
@@ -71,7 +71,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:15px}
 <section id="practice" class="view hidden">
 <div class="panel"><h2>演習</h2>
 <div class="row"><div><label>演習種類</label><select id="kind"><option value="和文英訳">和文英訳</option><option value="英文和訳">英文和訳</option></select></div></div>
-<div class="auto-box"><strong>新しい問題を生成</strong><p class="muted">AI接続済みなら、約100字を目安に、物語・芸術・日常生活・人間関係・自然・学問など幅広い題材から新作問題を生成し、品質審査を通過した問題を表示します。文字数は固定せず、生成に失敗した場合は再度ボタンを押してください。未接続時のみ内蔵問題バンクを使います。解答・ヒントは表示しません。</p><button type="button" class="primary" onclick="loadDailyQuestion()">新しい問題を生成</button> <span id="questionStatus" class="muted question-status" role="status" aria-live="polite"></span></div>
+<div class="auto-box"><strong>新しい問題を生成</strong><p class="muted">AI接続済みなら、東大二次試験を意識した長さ・構文・論理関係の基準で新作問題を生成し、品質審査を通過した問題だけを表示します。未接続時のみ内蔵問題バンクを使います。解答・ヒントは表示しません。</p><button type="button" class="primary" onclick="loadDailyQuestion()">新しい問題を生成</button> <span id="questionStatus" class="muted"></span></div>
 <label>問題文</label><textarea id="prompt" placeholder="「新しい問題を生成」を押すと問題が表示されます。手入力も可能です。"></textarea>
 <label>自分の解答</label><textarea id="answer" placeholder="ここに解答を入力してください"></textarea>
 <div class="row"><button class="primary" onclick="submitAnswer()">解答を提出して保存</button><button onclick="makePrompt()">採点用プロンプトを作成</button><button onclick="gradeWithAI()">AIで採点してPDFを作成</button></div>
@@ -193,8 +193,7 @@ async function loadDailyQuestion(){
    $('questionStatus').textContent='新しい問題を生成しました。続けてボタンを押せば、同じ日に何問でも生成できます。';
    return;
   }catch(e){
-   // 生成失敗時は詳細な内部エラーや文字数の理由を画面に出さず、再試行を促す。
-   $('questionStatus').textContent='問題をうまく生成できませんでした。短すぎたり長すぎたりする場合もあります。お手数ですが、もう一度「新しい問題を生成」ボタンを押してください。';
+   $('questionStatus').textContent='AIによる出題に失敗しました：'+e.message+'。内蔵問題バンクには自動で切り替えていません。';
    return;
   }finally{if(btn)btn.disabled=false;}
  }
