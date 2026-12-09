@@ -171,7 +171,7 @@ async function loadDailyQuestion(){
   $('questionStatus').textContent='自由英作文は火曜日・金曜日の出題です。';
   $('prompt').value='';renderPrompt('',kind);return;
  }
- const saved=questionHistory.find(q=>q.bankVersion===3&&q.kind===kind&&q.date===selectedDate&&q.level===level&&q.prompt);
+ const saved=questionHistory.find(q=>q.bankVersion===4&&q.kind===kind&&q.date===selectedDate&&q.level===level&&q.prompt);
  if(saved){
   $('prompt').value=saved.prompt;renderPrompt(saved.prompt,kind);$('answer').value='';
   $('questionStatus').textContent='保存済みの確定版問題を表示しました。';return;
@@ -186,7 +186,7 @@ async function loadDailyQuestion(){
   const data=await callWorker('/api/question',{kind,date:selectedDate,level});
   const prompt=String(data.prompt||'').trim();
   if(!prompt)throw new Error('問題文を取得できませんでした。');
-  questionHistory.push({kind,date:selectedDate,level,bankVersion:3,prompt,source:'final-bank',generatedAt:new Date().toISOString()});
+  questionHistory.push({kind,date:selectedDate,level,bankVersion:4,prompt,source:'final-bank',generatedAt:new Date().toISOString()});
   localStorage.setItem(QUESTION_KEY,JSON.stringify(questionHistory));
   $('prompt').value=prompt;renderPrompt(prompt,kind);$('answer').value='';
   $('questionStatus').textContent='確定版の問題を表示しました。';
