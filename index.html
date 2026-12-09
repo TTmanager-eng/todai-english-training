@@ -25,11 +25,11 @@ textarea{min-height:125px;resize:vertical}.muted{color:var(--muted);font-size:13
 table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}th{color:var(--muted)}
 .notice{background:#fff8e8;border:1px solid #f0dfb5;padding:12px;border-radius:10px;font-size:13px}.auto-box{background:#eef4fb;border:1px solid #d4e1f1;padding:14px;border-radius:12px;margin:12px 0}.auto-box strong{color:var(--navy)}.question-status{display:block;margin-top:10px;line-height:1.6}
 .difficulty-control{margin:14px 0 8px;padding:12px;background:#fff;border:1px solid var(--line);border-radius:10px}
-.difficulty-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.difficulty-value{font-weight:750;color:var(--blue)}
-.difficulty-control input[type=range]{width:100%;padding:0;margin:12px 0;accent-color:var(--blue)}
-.difficulty-scale{display:flex;justify-content:space-between;color:var(--muted);font-size:11px}
-.difficulty-description{font-size:12px;color:var(--muted);margin:4px 0 0}
+.level-buttons{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.level-button{border:1px solid #cbd5e1;background:#f1f5fa;color:#1d3554;padding:13px 10px;font-size:15px}
+.level-button.active{background:var(--blue);border-color:var(--blue);color:#fff}
+.level-button small{font-size:12px;font-weight:500}
+.difficulty-description{font-size:12px;color:var(--muted);margin:10px 0 0}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:15px}
 .calendar-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
 .calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
@@ -47,7 +47,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:15px}
 </style>
 </head>
 <body>
-<header><h1>東大英語トレーニング</h1><p>2027年度 東京大学入試対策｜4形式のオリジナル演習</p></header>
+<header><h1>東大英語トレーニング</h1><p>2027年度 東京大学入試対策｜3形式の確定版問題バンク</p></header>
 <main>
 <nav>
 <button class="tab active" data-tab="home">ホーム</button>
@@ -61,30 +61,32 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:15px}
 <div class="panel"><h2>今日の演習</h2><p id="todayLine" class="muted"></p>
 <div class="grid">
 <div class="stat"><small>和文英訳</small><strong>毎日・1題</strong><span class="muted">論理関係を含む日本語を自然な英語に</span></div>
-<div class="stat"><small>英文和訳</small><strong>毎日・1題</strong><span class="muted">複雑な構文把握と文脈に応じた訳語選択</span></div><div class="stat"><small>大問4(A)</small><strong>月・木</strong><span class="muted">1段落・5つの下線部から誤りを特定・訂正</span></div><div class="stat"><small>自由英作文</small><strong>火・金</strong><span class="muted">論点・論証・英文表現を練習</span></div>
+<div class="stat"><small>英文和訳</small><strong>毎日・1題</strong><span class="muted">複雑な構文把握と文脈に応じた訳語選択</span></div><div class="stat"><small>自由英作文</small><strong>火・金</strong><span class="muted">論点・論証・英文表現を練習</span></div>
 </div><p style="margin-top:16px"><button class="primary" onclick="showTab('practice')">演習を始める</button></p></div>
 <div class="grid">
 <div class="stat"><small>提出済み</small><strong id="countAll">0</strong></div>
 <div class="stat"><small>平均点</small><strong id="avgAll">—</strong></div>
 <div class="stat"><small>和文英訳 平均</small><strong id="avgEn">—</strong></div>
-<div class="stat"><small>英文和訳 平均</small><strong id="avgJa">—</strong></div><div class="stat"><small>大問4(A) 平均</small><strong id="avgErr">—</strong></div><div class="stat"><small>自由英作文 平均</small><strong id="avgEssay">—</strong></div>
+<div class="stat"><small>英文和訳 平均</small><strong id="avgJa">—</strong></div><div class="stat"><small>自由英作文 平均</small><strong id="avgEssay">—</strong></div>
 </div>
-<div class="panel"><h2>学習カレンダー</h2><p class="muted">実施した日にチェックを入れてください。和文英訳と英文和訳は別々に記録されます。チェックは自動保存されます。</p><div class="calendar-head"><button type="button" onclick="changeCalendarMonth(-1)">‹ 前月</button><strong id="calendarTitle"></strong><button type="button" onclick="changeCalendarMonth(1)">翌月 ›</button></div><div id="studyCalendar" class="calendar-grid"></div><p class="calendar-legend">青枠：今日　／　チェック：その日に演習を実施</p></div>
+<div class="panel"><h2>学習カレンダー</h2><p class="muted">実施した日にチェックを入れてください。3形式を別々に記録できます。チェックは自動保存されます。</p><div class="calendar-head"><button type="button" onclick="changeCalendarMonth(-1)">‹ 前月</button><strong id="calendarTitle"></strong><button type="button" onclick="changeCalendarMonth(1)">翌月 ›</button></div><div id="studyCalendar" class="calendar-grid"></div><p class="calendar-legend">青枠：今日　／　チェック：その日に演習を実施</p></div>
 <div class="panel"><h2>使い方</h2><ol class="muted"><li>「演習」で日付・形式・難易度を選ぶと、公開済みの日次問題が自動表示されます。毎日午前8時（日本時間）より前は当日分を取得できません。過去の日付も選択できます。</li><li>提出すると、採点用プロンプトを作成できます。</li><li>そのプロンプトをChatGPTに送り、採点結果を受け取ります。</li><li>採点結果を記録すると、履歴・分析に反映されます。</li><li>添削票はブラウザの「印刷」からPDF保存できます。</li></ol>
 <div class="notice">問題の取得とAI採点にはCloudflare Workerへの接続設定が必要です。問題は日付・形式・難易度に対応した固定バンクから取得します。出題履歴と学習データはブラウザ内に保存します。同じ端末・同じブラウザで利用してください。クラウド同期は未対応です。学習データは定期的にバックアップしてください。</div></div>
 </section>
 
 <section id="practice" class="view hidden">
 <div class="panel"><h2>演習</h2>
-<div class="row"><div><label>演習日（日本時間・午前8時切替）</label><input type="date" id="archiveDate" min="2026-12-09" max="2027-02-26"></div></div><div class="row"><div><label>演習種類</label><select id="kind"><option value="和文英訳">和文英訳</option><option value="英文和訳">英文和訳</option><option value="大問4(A)">大問4(A) 誤りの指摘（レベル4・5）</option><option value="自由英作文">自由英作文（レベル4・5）</option></select></div></div>
+<div class="row"><div><label>演習日（日本時間・午前8時切替）</label><input type="date" id="archiveDate" min="2026-12-09" max="2027-02-26"></div></div><div class="row"><div><label>演習種類</label><select id="kind"><option value="和文英訳">和文英訳</option><option value="英文和訳">英文和訳</option><option value="自由英作文">自由英作文</option></select></div></div>
 <div class="difficulty-control">
- <div class="difficulty-head"><label for="difficultySlider" style="margin:0">問題の難易度</label><span id="difficultyValue" class="difficulty-value">5 / 5｜東大上位・発展</span></div>
- <input id="difficultySlider" type="range" min="3" max="5" step="1" value="5" aria-label="問題の難易度" oninput="updateDifficultyDisplay()">
- <div class="difficulty-scale"><span id="difficultyMinLabel">3：東大標準への基礎</span><span>5：東大上位・発展</span></div>
- <p id="difficultyDescription" class="difficulty-description">CEFR C1相当を目安とした、東大二次試験レベル。複雑な構文・論理関係・語彙の文脈判断を含みます。</p>
+ <label style="margin-top:0">問題の難易度</label>
+ <div class="level-buttons">
+  <button type="button" id="levelAButton" class="level-button" onclick="selectLevel('A')">レベルA <small>（旧Lv4）</small></button>
+  <button type="button" id="levelBButton" class="level-button active" onclick="selectLevel('B')">レベルB <small>（旧Lv5）</small></button>
+ </div>
+ <p id="difficultyDescription" class="difficulty-description">レベルB：旧レベル5。より抽象度が高く、複雑な論理関係や精密な表現を要求する東大上位レベル。</p>
 </div>
 <div class="auto-box"><strong>本日の問題</strong><p class="muted">問題は毎日午前8時（日本時間）に自動公開されます。公開前の問題は取得できません。日付・形式・難易度に対応する固定問題バンクから出題し、同じ条件では常に同じ問題が表示されます。</p><span id="questionStatus" class="muted question-status" role="status" aria-live="polite"></span></div>
-<label>問題文</label><div id="promptVisual" class="question prompt-display" aria-live="polite">公開済みの問題がここに表示されます。</div><textarea id="prompt" class="hidden" aria-hidden="true"></textarea>
+<label>問題文</label><p id="promptInstruction" class="muted">問題形式に応じた指示がここに表示されます。</p><div id="promptVisual" class="question prompt-display" aria-live="polite">公開済みの問題がここに表示されます。</div><textarea id="prompt" class="hidden" aria-hidden="true"></textarea>
 <label>自分の解答</label><textarea id="answer" placeholder="ここに解答を入力してください"></textarea>
 <div class="row"><button class="primary" onclick="submitAnswer()">解答を提出して保存</button><button onclick="makePrompt()">採点用プロンプトを作成</button><button onclick="gradeWithAI()">AIで採点してPDFを作成</button></div>
 <p class="muted">提出後も模範解答はこの画面には表示されません。採点はChatGPTに生成したプロンプトを送って行います。</p>
@@ -118,43 +120,22 @@ let studyLog=JSON.parse(localStorage.getItem(STUDY_KEY)||'{}');
 let calendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);
 
 // 日次問題はWorker側の固定問題バンクから取得。旧簡易バンクは使用しない。
-const DIFFICULTY_KEY='todaiEnglishDifficulty_v1';
-const DIFFICULTY_INFO={
- 1:{title:'基礎〜標準',cefr:'CEFR B1〜B2相当',description:'比較的平易な語彙と基本的な構文を中心に、意味関係を正確に捉える練習。'},
- 2:{title:'標準',cefr:'CEFR B2相当',description:'標準的な語彙に加え、関係詞・分詞・譲歩や条件などの構文を扱います。'},
- 3:{title:'標準〜応用',cefr:'CEFR B2+相当',description:'複数の構文や論理関係を組み合わせ、文脈に応じた語彙選択も必要になります。'},
- 4:{title:'東大標準',cefr:'CEFR C1相当',description:'複雑な修飾関係・抽象度の高い内容・自然な言い換えを含む難度です。'},
- 5:{title:'東大上位・発展',cefr:'CEFR C1相当',description:'東大二次試験レベル。複雑な構文・論理関係・語彙の文脈判断を高い精度で求めます。'}
-};
-function minDifficultyForKind(kind=$('kind')?.value||'和文英訳'){
- return (kind==='大問4(A)'||kind==='自由英作文')?4:3;
+const LEVEL_KEY='todaiEnglishLevel_v1';
+function getLevel(){return localStorage.getItem(LEVEL_KEY)==='A'?'A':'B'}
+function selectLevel(level){
+ if(!['A','B'].includes(level))return;
+ localStorage.setItem(LEVEL_KEY,level);
+ updateLevelButtons();
+ loadDailyQuestion();
 }
-function syncDifficultyRange(){
- const slider=$('difficultySlider');if(!slider)return;
- const min=minDifficultyForKind();
- slider.min=String(min);
- const minLabel=$('difficultyMinLabel');
- if(minLabel)minLabel.textContent=min===4?'4：東大標準':'3：構文選択・言い換え';
- const current=Number(slider.value)||5;
- if(current<min)slider.value=String(min);
+function updateLevelButtons(){
+ const level=getLevel();
+ $('levelAButton').classList.toggle('active',level==='A');
+ $('levelBButton').classList.toggle('active',level==='B');
+ $('difficultyDescription').textContent=level==='A'
+  ? 'レベルA：旧レベル4。東大標準レベル。複文・論理関係・文脈に応じた表現を正確に扱う練習。'
+  : 'レベルB：旧レベル5。より抽象度が高く、複雑な論理関係や精密な表現を要求する東大上位レベル。';
 }
-function getDifficulty(){
- const saved=Number(localStorage.getItem(DIFFICULTY_KEY)||5);
- const min=minDifficultyForKind();
- return Math.max(min,Math.min(5,Number.isFinite(saved)?Math.round(saved):5));
-}
-function updateDifficultyDisplay(){
- const slider=$('difficultySlider');if(!slider)return;
- syncDifficultyRange();
- const min=minDifficultyForKind();
- const level=Math.max(min,Math.min(5,Number(slider.value)||5));
- slider.value=String(level);
- const info=DIFFICULTY_INFO[level];
- $('difficultyValue').textContent=`${level} / 5｜${info.title}`;
- $('difficultyDescription').textContent=`${info.cefr}：${info.description}`;
- localStorage.setItem(DIFFICULTY_KEY,String(level));
-}
-
 function jstStudyDate(){
  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(new Date());
  const o=Object.fromEntries(parts.map(p=>[p.type,p.value]));
@@ -163,48 +144,56 @@ function jstStudyDate(){
  return d.toISOString().slice(0,10);
 }
 function scheduledFor(kind,date){
- const dow=new Date(date+'T00:00:00Z').getUTCDay();
- if(kind==='大問4(A)')return dow===1||dow===4;
- if(kind==='自由英作文')return dow===2||dow===5;
+ if(kind==='自由英作文'){
+  const dow=new Date(date+'T00:00:00Z').getUTCDay();
+  return dow===2||dow===5;
+ }
  return kind==='和文英訳'||kind==='英文和訳';
 }
 function renderPrompt(prompt,kind){
- const box=$("promptVisual");if(!box)return;
- if(kind==="大問4(A)"){
-  const safe=String(prompt).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  box.innerHTML=safe.replace(/\(([a-e])\)([^;\n.]+)(?=;|\.|$)/g,(_m,l,segment)=>`<u>(${l})${segment}</u>`);
- }else box.textContent=prompt;
+ const box=$("promptVisual");if(box)box.textContent=prompt;
+ const instruction=$("promptInstruction");
+ if(instruction){
+  instruction.textContent=kind==="和文英訳"?"次の日本語を、意味・含意・論理関係を保って自然な英語に訳しなさい。"
+   :kind==="英文和訳"?"次の英文を、構文・論理関係・文脈に注意して自然な日本語に訳しなさい。"
+   :"各問いについて、60〜80語の英語で答えなさい。";
+ }
 }
 async function loadDailyQuestion(){
  const kind=$('kind').value;
  const selectedDate=$('archiveDate')?.value||jstStudyDate();
- const difficulty=getDifficulty();
+ const level=getLevel();
  if(selectedDate<'2026-12-09'||selectedDate>'2027-02-26'){
-  $('questionStatus').textContent='対象期間は2026年12月9日〜2027年2月26日です。';$('prompt').value='';return;
- }
- if((kind==='大問4(A)'||kind==='自由英作文')&&difficulty<4){
-  $('questionStatus').textContent='第4問(A)と自由英作文はレベル4・5のみ選択できます。';$('prompt').value='';return;
- }
- if((kind==='和文英訳'||kind==='英文和訳')&&difficulty<3){
-  $('questionStatus').textContent='和文英訳・英文和訳はレベル3〜5のみ選択できます。';$('prompt').value='';return;
+  $('questionStatus').textContent='対象期間は2026年12月9日〜2027年2月26日です。';
+  $('prompt').value='';renderPrompt('',kind);return;
  }
  if(!scheduledFor(kind,selectedDate)){
-  $('questionStatus').textContent=kind==='大問4(A)'?'第4問(A)は月曜日・木曜日の出題です。':'自由英作文は火曜日・金曜日の出題です。';$('prompt').value='';return;
+  $('questionStatus').textContent='自由英作文は火曜日・金曜日の出題です。';
+  $('prompt').value='';renderPrompt('',kind);return;
  }
- const saved=questionHistory.find(q=>q.kind===kind&&q.date===selectedDate&&q.difficulty===difficulty&&q.prompt);
- if(saved){$('prompt').value=saved.prompt;renderPrompt(saved.prompt,kind);$('answer').value='';$('questionStatus').textContent='保存済みの日次問題を表示しました。';return;}
+ const saved=questionHistory.find(q=>q.bankVersion===3&&q.kind===kind&&q.date===selectedDate&&q.level===level&&q.prompt);
+ if(saved){
+  $('prompt').value=saved.prompt;renderPrompt(saved.prompt,kind);$('answer').value='';
+  $('questionStatus').textContent='保存済みの確定版問題を表示しました。';return;
+ }
  const nowDate=jstStudyDate();
- if(selectedDate>nowDate || (selectedDate===nowDate && Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Tokyo',hour:'2-digit',hourCycle:'h23'}).format(new Date()))<8)){
-  $('prompt').value='';renderPrompt('',kind);$('questionStatus').textContent='本日の問題は午前8時（日本時間）に公開されます。';return;
+ if(selectedDate>nowDate){
+  $('prompt').value='';renderPrompt('',kind);
+  $('questionStatus').textContent='本日の問題は午前8時（日本時間）に公開されます。';return;
  }
- $('questionStatus').textContent='日次問題を取得しています…';
+ $('questionStatus').textContent='確定版の内蔵問題バンクから取得しています…';
  try{
-  const data=await callWorker('/api/question',{kind,date:selectedDate,difficulty});
-  const prompt=String(data.prompt||'').trim();if(!prompt)throw new Error('問題文を取得できませんでした。');
-  questionHistory.push({kind,date:selectedDate,difficulty,prompt,source:'daily-bank',generatedAt:new Date().toISOString()});
+  const data=await callWorker('/api/question',{kind,date:selectedDate,level});
+  const prompt=String(data.prompt||'').trim();
+  if(!prompt)throw new Error('問題文を取得できませんでした。');
+  questionHistory.push({kind,date:selectedDate,level,bankVersion:3,prompt,source:'final-bank',generatedAt:new Date().toISOString()});
   localStorage.setItem(QUESTION_KEY,JSON.stringify(questionHistory));
-  $('prompt').value=prompt;renderPrompt(prompt,kind);$('answer').value='';$('questionStatus').textContent='本日の問題を表示しました。';
- }catch(e){$('prompt').value='';renderPrompt('',kind);$('questionStatus').textContent='問題を取得できませんでした：'+(e.message||'通信エラー');}
+  $('prompt').value=prompt;renderPrompt(prompt,kind);$('answer').value='';
+  $('questionStatus').textContent='確定版の問題を表示しました。';
+ }catch(e){
+  $('prompt').value='';renderPrompt('',kind);
+  $('questionStatus').textContent='問題を取得できませんでした：'+(e.message||'通信エラー');
+ }
 }
 
 const $=id=>document.getElementById(id);
@@ -234,7 +223,7 @@ async function gradeWithAI(){
  const btns=[...document.querySelectorAll('button')];const btn=btns.find(b=>b.getAttribute('onclick')==='gradeWithAI()');if(btn)btn.disabled=true;
  $('submitted').classList.remove('hidden');$('submitted').textContent='AIが答案を採点しています。しばらくお待ちください…';
  try{
-  const result=await callWorker('/api/grade',{kind:r.kind,prompt:r.prompt,answer:r.answer,meta:{date:r.date,difficulty:r.difficulty}});
+  const result=await callWorker('/api/grade',{kind:r.kind,prompt:r.prompt,answer:r.answer,meta:{date:r.date,difficulty:r.difficulty,level:r.level||(Number(r.difficulty)===4?'A':'B')}});
   r.score=result.score;r.grammar=result.grammar;r.usage=result.usage;r.syntax=result.syntax;r.vocab=result.vocab;r.feedback=result.feedback;r.gradedAt=new Date().toISOString();save();
   $('scoreId').value=r.id;$('score').value=r.score;$('grammar').value=r.grammar;$('usage').value=r.usage;$('syntax').value=r.syntax;$('vocab').value=r.vocab;$('feedback').value=r.feedback;
   $('submitted').textContent='AI採点が完了しました。総合得点：'+r.score+'/10。添削票を開きます。';printRecord(r.id);
@@ -249,7 +238,7 @@ function saveStudyLog(){localStorage.setItem(STUDY_KEY,JSON.stringify(studyLog))
 function markStudy(date,kind,checked){
  if(!studyLog[date])studyLog[date]={};
  studyLog[date][kind]=!!checked;
- if(!['和文英訳','英文和訳','大問4(A)','自由英作文'].some(k=>studyLog[date][k]))delete studyLog[date];
+ if(!['和文英訳','英文和訳','自由英作文'].some(k=>studyLog[date][k]))delete studyLog[date];
  saveStudyLog();
 }
 function changeCalendarMonth(delta){calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+delta,1);renderCalendar()}
@@ -265,15 +254,15 @@ function renderCalendar(){
  for(let day=1;day<=last;day++){
   const date=`${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
   const entry=studyLog[date]||{};
-  html+=`<div class="calendar-day ${date===today?'today':''}"><div class="calendar-date">${day}</div><label class="calendar-check"><input type="checkbox" ${entry['和文英訳']?'checked':''} onchange="markStudy('${date}','和文英訳',this.checked)">英訳</label><label class="calendar-check"><input type="checkbox" ${entry['英文和訳']?'checked':''} onchange="markStudy('${date}','英文和訳',this.checked)">和訳</label><label class="calendar-check"><input type="checkbox" ${entry['大問4(A)']?'checked':''} onchange="markStudy('${date}','大問4(A)',this.checked)">大問4</label><label class="calendar-check"><input type="checkbox" ${entry['自由英作文']?'checked':''} onchange="markStudy('${date}','自由英作文',this.checked)">英作文</label></div>`;
+  html+=`<div class="calendar-day ${date===today?'today':''}"><div class="calendar-date">${day}</div><label class="calendar-check"><input type="checkbox" ${entry['和文英訳']?'checked':''} onchange="markStudy('${date}','和文英訳',this.checked)">英訳</label><label class="calendar-check"><input type="checkbox" ${entry['英文和訳']?'checked':''} onchange="markStudy('${date}','英文和訳',this.checked)">和訳</label><label class="calendar-check"><input type="checkbox" ${entry['自由英作文']?'checked':''} onchange="markStudy('${date}','自由英作文',this.checked)">英作文</label></div>`;
  }
  root.innerHTML=html;
 }
 function localDateString(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 function render(){
  $('todayLine').textContent=new Date().toLocaleDateString('ja-JP',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
- let s=scored(),en=s.filter(x=>x.kind==='和文英訳'),ja=s.filter(x=>x.kind==='英文和訳'),er=s.filter(x=>x.kind==='大問4(A)'),fw=s.filter(x=>x.kind==='自由英作文');
- $('countAll').textContent=records.length;$('avgAll').textContent=avg(s);$('avgEn').textContent=avg(en);$('avgJa').textContent=avg(ja);if($('avgErr'))$('avgErr').textContent=avg(er);if($('avgEssay'))$('avgEssay').textContent=avg(fw);
+ let s=scored(),en=s.filter(x=>x.kind==='和文英訳'),ja=s.filter(x=>x.kind==='英文和訳'),fw=s.filter(x=>x.kind==='自由英作文');
+ $('countAll').textContent=records.length;$('avgAll').textContent=avg(s);$('avgEn').textContent=avg(en);$('avgJa').textContent=avg(ja);if($('avgEssay'))$('avgEssay').textContent=avg(fw);
  $('aEn').textContent=avg(en);$('aJa').textContent=avg(ja);$('aAll').textContent=avg(s);
  $('historyRows').innerHTML=records.slice().reverse().map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.kind)}</td><td>${x.score==null?'未採点':Number(x.score).toFixed(1)+'/10'}</td><td>${x.score==null?'提出済み':'採点済み'}</td><td><button onclick="printRecord('${esc(x.id)}')">添削票</button> <button class="danger" onclick="deleteRecord('${esc(x.id)}')">削除</button></td></tr>`).join('')||'<tr><td colspan="5">まだ記録がありません。</td></tr>';
  let fields=['grammar','usage','syntax','vocab'],names=['文法','語法','構文','語彙・自然さ'];
@@ -292,7 +281,7 @@ function submitAnswer(){
 let p=$('prompt').value.trim(),a=$('answer').value.trim();if(!p||!a){alert('問題文と解答を入力してください。');return}
 let id='T'+Date.now().toString(36).toUpperCase();currentId=id;
 const submittedDate=$('archiveDate')?.value||jstStudyDate(),submittedKind=$('kind').value;
-records.push({id,date:submittedDate,kind:submittedKind,prompt:p,answer:a,difficulty:(questionHistory.find(q=>q.kind===submittedKind&&q.prompt===p)||{}).difficulty||getDifficulty(),score:null,created:new Date().toISOString(),generated:questionHistory.some(q=>q.kind===submittedKind&&q.date===submittedDate&&q.prompt===p)});
+records.push({id,date:submittedDate,kind:submittedKind,prompt:p,answer:a,level:getLevel(),difficulty:getLevel()==='A'?4:5,score:null,created:new Date().toISOString(),generated:questionHistory.some(q=>q.kind===submittedKind&&q.date===submittedDate&&q.prompt===p)});
 if(!studyLog[submittedDate])studyLog[submittedDate]={};studyLog[submittedDate][submittedKind]=true;localStorage.setItem(STUDY_KEY,JSON.stringify(studyLog));save();
 $('scoreId').value=id;$('submitted').classList.remove('hidden');$('submitted').textContent='提出・保存しました。提出ID：'+id+'　「採点用プロンプトを作成」を押してください。';
 }
@@ -311,9 +300,9 @@ function exportCSV(){let rows=[['id','date','kind','prompt','answer','score','gr
 function download(n,c,t){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:t}));a.download=n;a.click();URL.revokeObjectURL(a.href)}
 function importJSON(){let f=$('importFile').files[0];if(!f)return;let rd=new FileReader();rd.onload=()=>{try{let d=JSON.parse(rd.result);if(Array.isArray(d)){records=d;}else if(d&&Array.isArray(d.records)){records=d.records;questionHistory=Array.isArray(d.questionHistory)?d.questionHistory:[];studyLog=d.studyLog&&typeof d.studyLog==='object'?d.studyLog:{};localStorage.setItem(QUESTION_KEY,JSON.stringify(questionHistory));localStorage.setItem(STUDY_KEY,JSON.stringify(studyLog));}else throw new Error('形式が違います');save();alert('学習記録・出題履歴・学習カレンダーを読み込みました。');}catch(e){alert('JSONを読み込めませんでした。旧形式または本アプリのバックアップJSONを選択してください。');}};rd.readAsText(f)}
 function clearData(){if(confirm('学習記録・出題履歴・学習カレンダーをすべて削除します。この操作は取り消せません。')){records=[];questionHistory=[];studyLog={};localStorage.removeItem(QUESTION_KEY);localStorage.removeItem(STUDY_KEY);save()}}
-$('difficultySlider').value=String(getDifficulty());syncDifficultyRange();updateDifficultyDisplay();$('difficultySlider').addEventListener('change',loadDailyQuestion);
+updateLevelButtons();
 const savedAI=getAISettings();$('workerUrl').value=savedAI.url||DEFAULT_WORKER_URL;$('workerPassword').value=savedAI.password||'';if(savedAI.url&&savedAI.password)$('aiStatus').textContent='保存済みの接続設定があります。接続テストで確認してください。';
-$('kind').addEventListener('change',()=>{syncDifficultyRange();updateDifficultyDisplay();loadDailyQuestion();});
+$('kind').addEventListener('change',()=>loadDailyQuestion());
 render();
 
 // 追加形式の平均点表示を既存の弱点分析・履歴表示に反映
