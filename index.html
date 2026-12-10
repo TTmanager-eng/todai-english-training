@@ -88,8 +88,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:15px}
 <div class="auto-box"><strong>本日の問題</strong><p class="muted">問題は毎日午前8時（日本時間）に自動公開されます。公開前の問題は取得できません。日付・形式・難易度に対応する固定問題バンクから出題し、同じ条件では常に同じ問題が表示されます。</p><span id="questionStatus" class="muted question-status" role="status" aria-live="polite"></span></div>
 <label>問題文</label><p id="promptInstruction" class="muted">問題形式に応じた指示がここに表示されます。</p><div id="promptVisual" class="question prompt-display" aria-live="polite">公開済みの問題がここに表示されます。</div><textarea id="prompt" class="hidden" aria-hidden="true"></textarea>
 <label>自分の解答</label><textarea id="answer" placeholder="ここに解答を入力してください"></textarea>
-<div class="row"><button class="primary" onclick="submitAnswer()">解答を提出して保存</button><button onclick="makePrompt()">採点用プロンプトを作成</button><button onclick="gradeWithAI()">AIで採点してPDFを作成</button></div>
-<p class="muted">提出後も模範解答はこの画面には表示されません。採点はChatGPTに生成したプロンプトを送って行います。</p>
+<div class="row"><button class="primary" onclick="submitAnswer()">解答を提出して保存</button><button onclick="gradeWithAI()">AIで採点してPDFを作成</button><button onclick="makePrompt()">採点用プロンプトを作成</button></div>
+<p class="muted">解答が書けたら「解答を提出して保存」を押し、「AIで採点してPDFを作成」を押してください。他のAIで採点したい場合は「採点用プロンプトを作成」を押し、採点結果と講評を以下の採点結果欄に貼り付けてください。</p>
 <div id="submitted" class="notice hidden"></div>
 </div>
 <div class="panel"><h2>採点結果を記録</h2>
@@ -171,7 +171,7 @@ async function loadDailyQuestion(){
   $('questionStatus').textContent='自由英作文は火曜日・金曜日の出題です。';
   $('prompt').value='';renderPrompt('',kind);return;
  }
- const saved=questionHistory.find(q=>q.bankVersion===4&&q.kind===kind&&q.date===selectedDate&&q.level===level&&q.prompt);
+ const saved=questionHistory.find(q=>q.bankVersion===3&&q.kind===kind&&q.date===selectedDate&&q.level===level&&q.prompt);
  if(saved){
   $('prompt').value=saved.prompt;renderPrompt(saved.prompt,kind);$('answer').value='';
   $('questionStatus').textContent='保存済みの確定版問題を表示しました。';return;
@@ -186,7 +186,7 @@ async function loadDailyQuestion(){
   const data=await callWorker('/api/question',{kind,date:selectedDate,level});
   const prompt=String(data.prompt||'').trim();
   if(!prompt)throw new Error('問題文を取得できませんでした。');
-  questionHistory.push({kind,date:selectedDate,level,bankVersion:4,prompt,source:'final-bank',generatedAt:new Date().toISOString()});
+  questionHistory.push({kind,date:selectedDate,level,bankVersion:3,prompt,source:'final-bank',generatedAt:new Date().toISOString()});
   localStorage.setItem(QUESTION_KEY,JSON.stringify(questionHistory));
   $('prompt').value=prompt;renderPrompt(prompt,kind);$('answer').value='';
   $('questionStatus').textContent='確定版の問題を表示しました。';
@@ -283,11 +283,11 @@ let id='T'+Date.now().toString(36).toUpperCase();currentId=id;
 const submittedDate=$('archiveDate')?.value||jstStudyDate(),submittedKind=$('kind').value;
 records.push({id,date:submittedDate,kind:submittedKind,prompt:p,answer:a,level:getLevel(),difficulty:getLevel()==='A'?4:5,score:null,created:new Date().toISOString(),generated:questionHistory.some(q=>q.kind===submittedKind&&q.date===submittedDate&&q.prompt===p)});
 if(!studyLog[submittedDate])studyLog[submittedDate]={};studyLog[submittedDate][submittedKind]=true;localStorage.setItem(STUDY_KEY,JSON.stringify(studyLog));save();
-$('scoreId').value=id;$('submitted').classList.remove('hidden');$('submitted').textContent='提出・保存しました。提出ID：'+id+'　「採点用プロンプトを作成」を押してください。';
+$('scoreId').value=id;$('submitted').classList.remove('hidden');$('submitted').textContent='提出・保存しました。提出ID：'+id+'　「AIで採点してPDFを作成」または「採点用プロンプトを作成」を選んでください。';
 }
 function makePrompt(){let id=$('scoreId').value||currentId,r=records.find(x=>x.id===id);if(!r){alert('先に解答を提出してください。');return}
 let txt=`あなたは東京大学入試英語の厳密な採点者です。問題の難易度に応じて10点満点で採点し、文法的に正しいだけで高得点にしないでください。意味の正確さを最重視し、重要な意味要素・論理関係・譲歩・条件・限定の欠落や誤読を適切に減点してください。\\n\\n採点目安：9.5～10点はほぼ完全、8～9点は軽微な問題のみ、6～7.5点は意味は概ね通るが明確な不正確さあり、4～5.5点は重大な誤りが複数、3.5点以下は大部分が不正確。正当な別解は認め、存在しない誤りを指摘しないでください。\\n\\n演習種類：${r.kind}\\n問題：${r.prompt}\\n答案：${r.answer}\\n\\n出力：総合点、文法・語法・構文・語彙自然さの各10点評価、誤りの指摘、改善答案、模範解答、詳しい解説、復習課題。和文英訳では平易で自然な英語への言い換えを重視。英文和訳では構文解析・修飾関係・文脈に即した語義選択を重視してください。`;
-navigator.clipboard?.writeText(txt).then(()=>alert('採点用プロンプトをコピーしました。ChatGPTに貼り付けてください。')).catch(()=>prompt('この文章をコピーしてください',txt));
+navigator.clipboard?.writeText(txt).then(()=>alert('採点用プロンプトをコピーしました。利用したいAIに貼り付けて採点を依頼してください。')).catch(()=>prompt('この文章をコピーしてください',txt));
 }
 function saveScore(){let id=$('scoreId').value,r=records.find(x=>x.id===id);if(!r){alert('提出IDが見つかりません。');return}
 if($('score').value===''){alert('総合得点を入力してください。');return}let n=Number($('score').value);if(!Number.isFinite(n)||n<0||n>10){alert('総合得点は0〜10で入力してください。');return}
