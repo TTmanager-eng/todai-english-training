@@ -100,7 +100,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:15px}
 </div>
 </section>
 
-<section id="history" class="view hidden"><div class="panel"><h2>学習履歴</h2><div class="row"><button onclick="exportCSV()">CSVを書き出す</button><button onclick="exportJSON()">バックアップ（JSON）</button></div><div style="overflow:auto;margin-top:12px"><table><thead><tr><th>日付</th><th>種類</th><th>得点</th><th>状態</th><th>操作</th></tr></thead><tbody id="historyRows"></tbody></table></div></div></section>
+<section id="history" class="view hidden"><div class="panel"><h2>学習履歴</h2><div class="row"><button onclick="exportCSV()">CSVを書き出す</button><button onclick="exportJSON()">バックアップ（JSON）</button><button id="regradeAllBtn" onclick="regradeAllHistory()">過去の採点済み答案を新基準で再採点（上書き）</button></div><p class="muted">再採点すると過去の得点・項目別得点・講評を新基準で上書きします。元の得点は保持されません。実行前にJSONバックアップを保存してください。再採点には答案数に応じてCloudflare Workers AIの利用枠を消費します。</p><p id="regradeProgress" class="muted" aria-live="polite"></p><div style="overflow:auto;margin-top:12px"><table><thead><tr><th>日付</th><th>種類</th><th>得点</th><th>状態</th><th>操作</th></tr></thead><tbody id="historyRows"></tbody></table></div></div></section>
 <section id="analysis" class="view hidden"><div class="panel"><h2>得点・弱点分析</h2><div class="grid"><div class="stat"><small>和文英訳平均</small><strong id="aEn">—</strong></div><div class="stat"><small>英文和訳平均</small><strong id="aJa">—</strong></div><div class="stat"><small>全体平均</small><strong id="aAll">—</strong></div></div><h3>項目別平均（各項目を独立して10点満点で評価）</h3><div id="weakness" class="muted">採点結果を記録すると分析が表示されます。</div><h3>得点推移</h3><div id="trend" class="muted"></div></div></section>
 <section id="manage" class="view hidden"><div class="panel"><h2>問題・データ管理</h2><p class="muted">学習データと自動出題履歴はこのブラウザのローカルストレージに保存されます。端末変更やブラウザデータ消去に備え、定期的にバックアップしてください。自動出題履歴は学習データとは別キーで管理されます。</p><label>バックアップJSONを読み込む</label><input id="importFile" type="file" accept="application/json"><button onclick="importJSON()">読み込む</button><h3>AI接続設定（Cloudflare Workers AI）</h3>
 <p class="muted">Cloudflare Workerを通じて新作問題の生成と答案の自動採点を行います。接続パスワードはこのブラウザ内に保存され、Workerへの通信時にのみ送信されます。</p>
@@ -230,6 +230,77 @@ async function gradeWithAI(){
  }catch(e){$('submitted').textContent='AI採点に失敗しました：'+e.message;alert('AI採点に失敗しました。\n'+e.message);}
  finally{if(btn)btn.disabled=false;}
 }
+
+// 過去の採点済み答案を新しい減点方式で一括再採点する。
+// 成功した答案はその都度上書き保存。失敗した答案は変更しない。
+let regradeInProgress = false;
+async function regradeAllHistory() {
+ if (regradeInProgress) return;
+ const targets = records.filter(r => r.score != null && r.kind && r.prompt && r.answer);
+ if (!targets.length) { alert('再採点できる採点済み答案がありません。'); return; }
+ const cfg = getAISettings();
+ if (!cfg.url || !cfg.password) {
+  alert('先に「問題・データ管理」でWorker URLと接続パスワードを保存してください。');
+  return;
+ }
+ if (!confirm(
+  `採点済み答案${targets.length}件をWorkerの新基準で再採点し、旧得点・項目別得点・講評を上書きします。\n` +
+  '旧採点結果は保存されません。実行前に「バックアップ（JSON）」で控えを保存してください。\n' +
+  '再採点ごとにCloudflare Workers AIの利用枠を消費します。\n\n続行しますか？'
+ )) return;
+ const btn = $('regradeAllBtn'), progress = $('regradeProgress');
+ regradeInProgress = true;
+ btn.disabled = true;
+ let success = 0, failed = 0, stopped = false;
+ try {
+  for (let i = 0; i < targets.length; i++) {
+   const r = targets[i];
+   progress.textContent = `再採点中 ${i+1}/${targets.length}件（成功 ${success}件、失敗 ${failed}件）`;
+   try {
+    const result = await callWorker('/api/grade', {
+     kind:r.kind, prompt:r.prompt, answer:r.answer,
+     meta:{date:r.date,difficulty:r.difficulty,level:r.level||(Number(r.difficulty)===4?'A':'B')}
+    });
+    if (!Number.isFinite(Number(result.score)) ||
+        !Number.isFinite(Number(result.deduction_total)) ||
+        !Array.isArray(result.deductions) ||
+        result.scoring_method !== '10点初期得点・減点積算方式') {
+     throw new Error('Workerが新基準の採点結果を返していません。Worker v3.1.0以降がデプロイされているか確認してください。');
+    }
+    // 旧得点と旧講評は保存せず上書きする。
+    r.score = result.score;
+    r.grammar = result.grammar;
+    r.usage = result.usage;
+    r.syntax = result.syntax;
+    r.vocab = result.vocab;
+    r.feedback = result.feedback;
+    r.gradedAt = new Date().toISOString();
+    r.scoringMethod = result.scoring_method;
+    r.deductionTotal = result.deduction_total;
+    r.deductions = result.deductions;
+    save();
+    success++;
+   } catch (e) {
+    failed++;
+    // Worker未更新・無料枠超過などは残りを大量送信しない。
+    const message = String(e?.message || e);
+    if (/新基準の採点結果|429|allocation|quota|limit|neurons|上限/i.test(message)) {
+     stopped = true;
+     progress.textContent = `停止：${message}。成功 ${success}件、失敗 ${failed}件。失敗した答案は旧得点のままです。`;
+     break;
+    }
+    progress.textContent = `${i+1}件目の再採点に失敗：${message}。次の答案に進みます。`;
+   }
+  }
+  if (!stopped) progress.textContent = `再採点終了：成功 ${success}件、失敗 ${failed}件。成功した答案の旧得点・講評は上書きされました。`;
+  render();
+  alert(`再採点${stopped?'を停止':'が完了'}しました。\n成功：${success}件\n失敗：${failed}件\n成功分は上書き保存済みです。`);
+ } finally {
+  regradeInProgress = false;
+  btn.disabled = false;
+ }
+}
+
 function showTab(t){document.querySelectorAll('.view').forEach(x=>x.classList.add('hidden'));$(t).classList.remove('hidden');document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===t));render()}
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 function avg(a){return a.length?(a.reduce((sum,x)=>sum+Number(x.score),0)/a.length).toFixed(1)+'/10':'—'}
