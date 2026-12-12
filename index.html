@@ -224,7 +224,7 @@ async function gradeWithAI(){
  $('submitted').classList.remove('hidden');$('submitted').textContent='AIが答案を採点しています。しばらくお待ちください…';
  try{
   const result=await callWorker('/api/grade',{kind:r.kind,prompt:r.prompt,answer:r.answer,meta:{date:r.date,difficulty:r.difficulty,level:r.level||(Number(r.difficulty)===4?'A':'B')}});
-  r.score=result.score;r.grammar=result.grammar;r.usage=result.usage;r.syntax=result.syntax;r.vocab=result.vocab;r.feedback=result.feedback;r.gradedAt=new Date().toISOString();save();
+  r.score=result.score;r.grammar=result.grammar;r.usage=result.usage;r.syntax=result.syntax;r.vocab=result.vocab;r.feedback=result.feedback;r.modelAnswer=result.model_answer||'';r.gradedAt=new Date().toISOString();save();
   $('scoreId').value=r.id;$('score').value=r.score;$('grammar').value=r.grammar;$('usage').value=r.usage;$('syntax').value=r.syntax;$('vocab').value=r.vocab;$('feedback').value=r.feedback;
   $('submitted').textContent='AI採点が完了しました。総合得点：'+r.score+'/10。添削票を開きます。';printRecord(r.id);
  }catch(e){$('submitted').textContent='AI採点に失敗しました：'+e.message;alert('AI採点に失敗しました。\n'+e.message);}
@@ -263,7 +263,7 @@ async function regradeRecord(id) {
       !Array.isArray(result.deductions) ||
       result.scoring_method !== '東大英語10点初期得点・厳格整数減点方式' ||
       result.deductions.some(d => !Number.isInteger(Number(d.points)))) {
-   throw new Error('Workerが整数減点方式の結果を返していません。Worker v3.3.0がデプロイされているか確認してください。');
+   throw new Error('Workerが整数減点方式の結果を返していません。Worker v3.4.0がデプロイされているか確認してください。');
   }
   r.score = Number(result.score);
   r.grammar = result.grammar;
@@ -271,6 +271,7 @@ async function regradeRecord(id) {
   r.syntax = result.syntax;
   r.vocab = result.vocab;
   r.feedback = result.feedback;
+  r.modelAnswer = result.model_answer || '';
   r.gradedAt = new Date().toISOString();
   r.scoringMethod = result.scoring_method;
   r.deductionTotal = Number(result.deduction_total);
@@ -350,7 +351,7 @@ function saveScore(){let id=$('scoreId').value,r=records.find(x=>x.id===id);if(!
 if($('score').value===''){alert('総合得点を入力してください。');return}let n=Number($('score').value);if(!Number.isFinite(n)||n<0||n>10){alert('総合得点は0〜10で入力してください。');return}
 const subs={};for(const k of ['grammar','usage','syntax','vocab']){const v=$(k).value;const num=v===''?null:Number(v);if(num!==null&&(!Number.isFinite(num)||num<0||num>10)){alert(k+'は0〜10で入力してください。');return;}subs[k]=num;}r.score=n;Object.assign(r,subs);r.feedback=$('feedback').value;save();printRecord(id)}
 function printRecord(id){let r=records.find(x=>x.id===id);if(!r)return;let w=window.open('','_blank');if(!w){alert('ポップアップを許可してください。');return}
-w.document.write(`<!doctype html><html lang="ja"><meta charset="utf-8"><title>添削票 ${r.id}</title><style>body{font-family:Arial,"Noto Sans JP",sans-serif;max-width:800px;margin:35px auto;line-height:1.7;color:#172438}h1{font-size:22px;border-bottom:2px solid #142b4a;padding-bottom:10px}.box{white-space:pre-wrap;background:#f4f6fa;padding:14px;border-radius:8px}.score{font-size:25px;font-weight:bold}button{padding:10px 18px}@media print{button{display:none}}</style><h1>東大英語トレーニング｜添削票</h1><p>${r.date}｜${r.kind}｜提出ID：${r.id}</p><p class="score">総合得点：${r.score==null?'未採点':Number(r.score).toFixed(0)+'/10'}</p><h3>問題文</h3><div class="box">${esc(r.prompt)}</div><h3>自分の解答</h3><div class="box">${esc(r.answer)}</div><h3>項目別評価（各項目10点満点・総合点とは独立）</h3><p>文法：${r.grammar==null?'—':Number(r.grammar).toFixed(0)+'/10'}　語法：${r.usage==null?'—':Number(r.usage).toFixed(0)+'/10'}　構文：${r.syntax==null?'—':Number(r.syntax).toFixed(0)+'/10'}　語彙・自然さ：${r.vocab==null?'—':Number(r.vocab).toFixed(0)+'/10'}</p><h3>添削・改善例・解説</h3><div class="box">${esc(r.feedback||'未入力')}</div><p><button onclick="window.print()">印刷／PDF保存</button></p></html>`);w.document.close()}
+w.document.write(`<!doctype html><html lang="ja"><meta charset="utf-8"><title>添削票 ${r.id}</title><style>body{font-family:Arial,"Noto Sans JP",sans-serif;max-width:800px;margin:35px auto;line-height:1.7;color:#172438}h1{font-size:22px;border-bottom:2px solid #142b4a;padding-bottom:10px}.box{white-space:pre-wrap;background:#f4f6fa;padding:14px;border-radius:8px}.score{font-size:25px;font-weight:bold}button{padding:10px 18px}@media print{button{display:none}}</style><h1>東大英語トレーニング｜添削票</h1><p>${r.date}｜${r.kind}｜提出ID：${r.id}</p><p class="score">総合得点：${r.score==null?'未採点':Number(r.score).toFixed(0)+'/10'}</p><h3>問題文</h3><div class="box">${esc(r.prompt)}</div><h3>自分の解答</h3><div class="box">${esc(r.answer)}</div><h3>模範解答</h3><div class="box">${esc(r.modelAnswer||"模範解答は旧形式の記録には保存されていません。新基準で再採点すると表示されます。")}</div><h3>項目別評価（各項目10点満点・総合点とは独立）</h3><p>文法：${r.grammar==null?'—':Number(r.grammar).toFixed(0)+'/10'}　語法：${r.usage==null?'—':Number(r.usage).toFixed(0)+'/10'}　構文：${r.syntax==null?'—':Number(r.syntax).toFixed(0)+'/10'}　語彙・自然さ：${r.vocab==null?'—':Number(r.vocab).toFixed(0)+'/10'}</p><h3>添削・改善例・解説</h3><div class="box">${esc(r.feedback||'未入力')}</div><p><button onclick="window.print()">印刷／PDF保存</button></p></html>`);w.document.close()}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function exportJSON(){download('todai-english-backup.json',JSON.stringify({format:'todai-english-backup',version:2,records,questionHistory,studyLog,exportedAt:new Date().toISOString()},null,2),'application/json')}
 function exportCSV(){let rows=[['id','date','kind','prompt','answer','score','grammar','usage','syntax','vocab','feedback'],...records.map(r=>[r.id,r.date,r.kind,r.prompt,r.answer,r.score,r.grammar,r.usage,r.syntax,r.vocab,r.feedback])];download('todai-english-history.csv',rows.map(a=>a.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n'),'text/csv')}
