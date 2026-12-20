@@ -56,7 +56,6 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:15px}
 <button class="tab" data-tab="practice">演習</button>
 <button class="tab" data-tab="history">学習履歴</button>
 <button class="tab" data-tab="analysis">弱点分析</button>
-<button class="tab" data-tab="wordbook">単語帳</button>
 <button class="tab" data-tab="manage">問題・データ管理</button>
 </nav>
 
@@ -117,20 +116,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:15px}
 </div>
 <div class="panel"><h2>ChatGPT復習問題プロンプト</h2><p class="muted">弱点分析レポートと必要な知識事項を組み込んだプロンプトを作成します。ChatGPTに貼り付ける際は、上のPDFレポートも一緒に添付できます。問題生成にWorkers AIは使用しません。</p><div class="grid"><div><label>対象</label><select id="reviewTarget"><option value="all">レポート中の全弱点</option><option value="priority">優先度の高い弱点</option></select></div><div><label>問題形式</label><select id="reviewFormat"><option value="mixed">混合</option><option value="translation">和訳・英訳</option><option value="grammar">文法・語法・構文</option><option value="essay">自由英作文</option></select></div><div><label>問題数</label><select id="reviewCount"><option>5</option><option>10</option><option>20</option></select></div><div><label>難易度</label><select id="reviewLevel"><option value="todai">東大レベル</option><option value="above">東大上位レベル</option><option value="basic">基礎確認</option></select></div><div><label>解答・解説</label><select id="reviewAnswers"><option value="later">解答は解答後に提示</option><option value="separate">最後にまとめて提示</option><option value="now">最初から表示</option></select></div></div><button class="primary" onclick="generateReviewPrompt()">復習用プロンプトを作成</button><textarea id="reviewPromptOutput" placeholder="ここに復習用プロンプトが生成されます。" style="margin-top:12px"></textarea><button onclick="copyReviewPrompt()">プロンプトをコピー</button></div>
 </section>
-<section id="wordbook" class="view hidden">
-<div class="panel"><h2>単語・文法・コロケーション帳</h2><p class="muted">これまでの添削で見つかった個別知識をカード形式で復習できます。カードはランダムに出題でき、理解度を〇・×・△で記録します。記録はこのブラウザに保存されます。</p>
-<div class="row"><div><label>カードの種類</label><select id="flashType" onchange="startFlashcards()"><option value="all">すべて</option><option value="vocabulary">単語・語義</option><option value="grammar">文法事項</option><option value="collocation">コロケーション・語法</option></select></div><div><label>出題順</label><select id="flashOrder" onchange="startFlashcards()"><option value="random">ランダム</option><option value="unrated">未評価を優先</option><option value="missed">×・△を優先</option></select></div></div>
-<div id="flashcardCounter" class="muted" style="margin:10px 0">カードはまだありません。</div><div id="flashcard" class="flashcard" role="button" tabindex="0" onclick="flipFlashcard()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();flipFlashcard()}"><div class="fc-label">カードを追加すると、ここに表示されます</div><div class="fc-main">復習カード</div></div>
-<div class="row" style="margin-top:10px"><button onclick="previousFlashcard()">前へ</button><button class="primary" onclick="nextFlashcard()">次のカード</button><button onclick="shuffleFlashcards()">順番をシャッフル</button></div>
-<div class="rating-row"><button class="fc-o" onclick="rateFlashcard('〇')">〇 覚えた</button><button class="fc-x" onclick="rateFlashcard('×')">× 覚えていない</button><button class="fc-t" onclick="rateFlashcard('△')">△ 微妙</button></div><p id="flashcardStatus" class="muted" aria-live="polite">カードをめくって答えを確認し、理解度を記録してください。</p>
-<details class="knowledge-list"><summary>知識カードを手動で追加</summary><label>種類</label><select id="newKnowledgeType"><option value="vocabulary">単語・語義</option><option value="grammar">文法事項</option><option value="collocation">コロケーション・語法</option></select><label>表（問い・覚える項目）</label><input id="newKnowledgeFront" placeholder="例：in light of の意味・使い方"><label>裏（答え・説明）</label><textarea id="newKnowledgeBack" placeholder="意味、使い方、例文など"></textarea><label>誤答例・補足（任意）</label><input id="newKnowledgeNote" placeholder="間違えた表現や注意点"><button class="primary" onclick="addManualKnowledge()">カードを追加</button></details>
-</div>
-<div class="panel"><h2>個別知識リスト</h2><p class="muted">個々の語句・知識事項は、根本的な弱点分析とは分けて蓄積します。これらをすべて復習問題に含める必要はありません。</p>
-<details class="knowledge-list"><summary>コロケーション・語法の記録 <span id="collocationCount"></span></summary><div id="collocationList"></div></details>
-<details class="knowledge-list"><summary>単語・語義の記録 <span id="vocabularyCount"></span></summary><div id="vocabularyList"></div></details>
-<details class="knowledge-list"><summary>文法事項リスト <span id="grammarCount"></span></summary><div id="grammarList"></div></details>
-</div>
-</section>
+
 <section id="manage" class="view hidden"><div class="panel"><h2>問題・データ管理</h2><p class="muted">学習データと自動出題履歴はこのブラウザのローカルストレージに保存されます。端末変更やブラウザデータ消去に備え、定期的にバックアップしてください。自動出題履歴は学習データとは別キーで管理されます。</p><label>バックアップJSONを読み込む</label><input id="importFile" type="file" accept="application/json"><button onclick="importJSON()">読み込む</button><h3>AI接続設定（Cloudflare Workers AI）</h3>
 <p class="muted">Cloudflare Workerを通じて新作問題の生成と答案の自動採点を行います。接続パスワードはこのブラウザ内に保存され、Workerへの通信時にのみ送信されます。</p>
 <label>Worker URL</label><input id="workerUrl" type="url" placeholder="https://your-worker.workers.dev">
@@ -141,7 +127,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:15px}
 </main><footer>東大英語トレーニング｜2027年度入試対策</footer>
 <script>
 
-const APP_VERSION='3.1.4';
+const APP_VERSION='3.1.6';
 const KEY='todaiEnglishTraining_v1';let records=JSON.parse(localStorage.getItem(KEY)||'[]');let currentId='';
 const QUESTION_KEY='todaiEnglishQuestionHistory_v1';
 let questionHistory=JSON.parse(localStorage.getItem(QUESTION_KEY)||'[]');
@@ -319,7 +305,7 @@ async function regradeRecord(id) {
  }
 }
 
-function showTab(t){document.querySelectorAll('.view').forEach(x=>x.classList.add('hidden'));$(t).classList.remove('hidden');document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===t));render();if(t==='wordbook'){renderKnowledgeLists();if(!flashDeck.length)startFlashcards();}}
+function showTab(t){document.querySelectorAll('.view').forEach(x=>x.classList.add('hidden'));$(t).classList.remove('hidden');document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===t));render();}
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 function avg(a){return a.length?(a.reduce((sum,x)=>sum+Number(x.score),0)/a.length).toFixed(0)+'/10':'—'}
 function scored(){return records.filter(x=>x.score!==null&&x.score!==undefined&&Number.isFinite(Number(x.score)))}
@@ -472,7 +458,34 @@ function toggleExclude(id){const w=weaknessItems.find(x=>x.id===id);if(!w)return
 function toggleReviewSelection(id,checked){const w=weaknessItems.find(x=>x.id===id);if(!w)return;w.selectedForReview=!!checked;localStorage.setItem(WEAKNESS_KEY,JSON.stringify(weaknessItems));}
 function changeStatus(id,status){const w=weaknessItems.find(x=>x.id===id);if(!w)return;w.status=status;w.manualOverride=true;persistWeaknesses();}
 function renderWeaknessList(){renderWeaknessReport();}
-function generateReviewPrompt(){const target=$('reviewTarget').value;let items=weaknessItems.filter(w=>!w.excluded&&(target==='all'||(target==='priority'&&(w.recurrenceCount>=2||w.status==='learning'||w.status==='unconfirmed'))||(target==='selected'&&w.selectedForReview)));if(target==='selected'&&!items.length){alert('対象にする弱点が選択されていません。');return;}if(target!=='selected'&&!items.length){alert('復習対象の弱点がありません。先に過去記録を分析してください。');return;}const count=Number($('reviewCount').value),format=$('reviewFormat').value,level=$('reviewLevel').value,answers=$('reviewAnswers').value;const payload=items.map(w=>({category:w.category,subcategory:w.subcategory,title:w.title,description:w.description,recurrenceCount:w.recurrenceCount,firstSeen:w.firstSeen,lastSeen:w.lastSeen,status:statusLabel(w.status),evidence:(w.evidence||[]).map(e=>({date:e.date,studentAnswer:e.quote,correction:e.correction,reason:e.reason}))}));const knowledge={collocations:knowledgeItems.filter(x=>x.type==='collocation').slice(-30),vocabulary:knowledgeItems.filter(x=>x.type==='vocabulary').slice(-30),grammar:knowledgeItems.filter(x=>x.type==='grammar').slice(-30)};const answerRule=answers==='later'?'学習者が全問に回答するまで、解答・ヒント・模範解答を一切表示しない。':'問題を先に提示し、'+(answers==='separate'?'最後に解答・解説をまとめる。':'各問題の直後に解答・解説を付ける。');const txt=`あなたは東京大学入試英語の個別指導者です。添付された「弱点分析レポート」と以下のデータを総合し、弱点補強問題を${count}題作成してください。\n\n【出題条件】\n形式：${({mixed:'混合（和文英訳・英文和訳・文法語法・自由英作文）',translation:'和訳・英訳中心',grammar:'文法・語法・構文中心',essay:'自由英作文中心'})[format]}\n難易度：${({todai:'東大入試標準〜本番レベル',above:'東大上位レベル',basic:'基礎確認'})[level]}\n解答提示：${answerRule}\n\n【誤りの時期に関する重要指示】\n直近の演習で見られた誤りを、現在の理解状態を示す重要なシグナルとして優先的に扱う。ただし、古い誤りを単に古いという理由で捨てたり軽視したりしない。古くても複数回再発しているもの、未解決のもの、定着確認が不十分なものは必ず一定割合で出題対象に残す。出題配分は目安として、直近の誤りを約50〜60％、古くても再発・未解決の課題を約30〜40％、全体の維持確認を約10％とし、データ量に応じて調整する。最近の単発ミスだけに偏らない。\n\n【弱点分析】\n${reportText()}\n\n【弱点データ】\n${JSON.stringify(payload,null,2)}\n\n【個別知識事項（弱点の根本分析とは別枠）】\n${JSON.stringify(knowledge,null,2)}\n\n個々の単語・コロケーション・単独の文法事項を大量に羅列しただけの問題にはしない。これらは必要な場合に限り、文脈の中で自然に確認する。中心は、弱点分析レポートに示された根本的な理解・運用上の問題を改善すること。古い課題と新しい課題を織り交ぜ、同じ原因を異なる文脈で検証する。存在しない誤りを前提にせず、記録の根拠に沿って作問する。\n\n${answers==='later'?'最初に問題だけを提示し、学習者の回答を待つ。':'指定された解答提示方法に従う。'}回答後は東大入試水準で厳密に採点し、各答案の該当箇所、誤りの原因、改善例、再発防止の要点を説明する。`;$('reviewPromptOutput').value=txt;}
+function generateReviewPrompt(){
+ const target=$('reviewTarget').value;
+ const count=Number($('reviewCount').value);
+ const format=$('reviewFormat').value;
+ const level=$('reviewLevel').value;
+ const answers=$('reviewAnswers').value;
+ const targetLabel=({all:'レポートに記載された弱点全体',priority:'レポート内で優先度の高い弱点',selected:'学習者が特に補強したい弱点'})[target]||'レポートに記載された弱点全体';
+ const formatLabel=({mixed:'混合（和文英訳・英文和訳・文法語法・自由英作文）',translation:'和訳・英訳中心',grammar:'文法・語法・構文中心',essay:'自由英作文中心'})[format]||'混合';
+ const levelLabel=({todai:'東大入試標準〜本番レベル',above:'東大上位レベル',basic:'基礎確認'})[level]||'東大入試標準〜本番レベル';
+ const answerRule=answers==='later'?'全問の回答が終わるまで、解答・ヒント・模範解答を表示しない。':answers==='separate'?'問題を先に提示し、最後に解答・解説をまとめる。':'各問題の直後に解答・解説を付ける。';
+ const txt=`あなたは東京大学入試英語の個別指導者です。添付する「東大英語トレーニング・弱点分析レポートPDF」を、過去の誤り・弱点に関する唯一の参照資料として読み取り、それに基づいて復習問題を${count}題作成してください。PDFの内容をプロンプト本文に再掲する必要はありません。
+
+【設定】
+対象：${targetLabel}
+形式：${formatLabel}
+難易度：${levelLabel}
+解答提示：${answerRule}
+
+【出題方針】
+・直近の誤りを現在の理解状態を示す重要な手掛かりとしてやや重視する。
+・ただし古い誤りも軽視しない。再発した誤り、未解決の弱点、定着確認が不十分な項目は、発生日が古くても出題に含める。
+・直近の誤りだけに偏らず、新旧の課題を組み合わせ、同じ弱点を異なる文脈・形式で確認する。
+・単語やコロケーションの単純な暗記問題を大量に並べず、PDFに示された根本的な理解・運用上の弱点の改善を中心にする。
+・PDFに根拠がない誤りを作り出さない。
+
+${answers==='later'?'まず問題だけを提示し、学習者の回答を待ってください。':'指定した解答提示方法に従ってください。'}回答後は東大入試水準で厳密に採点し、誤りの原因、改善答案、再発防止の要点を簡潔かつ具体的に説明してください。`;
+ $('reviewPromptOutput').value=txt;
+}
 
 function copyReviewPrompt(){const t=$('reviewPromptOutput').value;if(!t){alert('先にプロンプトを作成してください。');return;}navigator.clipboard?.writeText(t).then(()=>alert('復習用プロンプトをコピーしました。')).catch(()=>prompt('この文章をコピーしてください',t));}
 function exportWeaknesses(){download('todai-english-analysis-data.json',JSON.stringify({format:'todai-english-analysis-data',version:2,weaknessItems,knowledgeItems},null,2),'application/json');}
