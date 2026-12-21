@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>東大英語トレーニング</title>
-<meta name="app-version" content="3.1.5">
+<meta name="app-version" content="3.1.9">
 <style>
 :root{--navy:#142b4a;--blue:#3267a8;--bg:#f4f6fa;--line:#dce3ed;--muted:#68778c}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:#172438;font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif}
@@ -213,7 +213,11 @@ async function loadDailyQuestion(){
 }
 
 const $=id=>document.getElementById(id);
-function save(){localStorage.setItem(KEY,JSON.stringify(records));render()}
+function save(){
+ localStorage.setItem(KEY,JSON.stringify(records));
+ try{render();}
+ catch(error){console.error('画面更新エラー（保存データは保持されています）:',error);}
+}
 const AI_CONFIG_KEY='todaiEnglishAIConfig_v1';
 const DEFAULT_WORKER_URL='https://todai-english-training-api.toui-tt2775.workers.dev';
 function getAISettings(){try{return JSON.parse(localStorage.getItem(AI_CONFIG_KEY)||'{}')}catch{return {}}}
@@ -352,12 +356,35 @@ function deleteRecord(id){
  save();
 }
 function submitAnswer(){
-let p=$('prompt').value.trim(),a=$('answer').value.trim();if(!p||!a){alert('問題文と解答を入力してください。');return}
-let id='T'+Date.now().toString(36).toUpperCase();currentId=id;
-const submittedDate=$('archiveDate')?.value||jstStudyDate(),submittedKind=$('kind').value;
-records.push({id,date:submittedDate,kind:submittedKind,prompt:p,answer:a,level:getLevel(),difficulty:getLevel()==='A'?4:5,score:null,created:new Date().toISOString(),generated:questionHistory.some(q=>q.kind===submittedKind&&q.date===submittedDate&&q.prompt===p)});
-if(!studyLog[submittedDate])studyLog[submittedDate]={};studyLog[submittedDate][submittedKind]=true;localStorage.setItem(STUDY_KEY,JSON.stringify(studyLog));save();
-$('scoreId').value=id;$('submitted').classList.remove('hidden');$('submitted').textContent='提出・保存しました。提出ID：'+id+'　「AIで採点してPDFを作成」または「採点用プロンプトを作成」を選んでください。';
+ const p=$('prompt').value.trim(),a=$('answer').value.trim();
+ if(!p||!a){alert('問題文と解答を入力してください。');return;}
+ const id='T'+Date.now().toString(36).toUpperCase();
+ currentId=id;
+ const submittedDate=$('archiveDate')?.value||jstStudyDate();
+ const submittedKind=$('kind').value;
+ const record={id,date:submittedDate,kind:submittedKind,prompt:p,answer:a,level:getLevel(),difficulty:getLevel()==='A'?4:5,score:null,created:new Date().toISOString(),generated:questionHistory.some(q=>q.kind===submittedKind&&q.date===submittedDate&&q.prompt===p)};
+ records.push(record);
+ if(!studyLog[submittedDate])studyLog[submittedDate]={};
+ studyLog[submittedDate][submittedKind]=true;
+
+ // 先にIDを画面へ反映する。保存や描画で例外が起きても、提出IDが消えないようにする。
+ $('scoreId').value=id;
+ $('submitted').classList.remove('hidden');
+ $('submitted').setAttribute('role','status');
+ $('submitted').setAttribute('aria-live','polite');
+ $('submitted').textContent='提出IDを発行しました：'+id+'。保存しています…';
+ $('scoreId').scrollIntoView({behavior:'smooth',block:'center'});
+
+ try{
+  localStorage.setItem(KEY,JSON.stringify(records));
+  localStorage.setItem(STUDY_KEY,JSON.stringify(studyLog));
+  try{render();}catch(renderError){console.error('保存後の画面更新エラー:',renderError);}
+  $('submitted').textContent='保存されました。提出ID：'+id+'。この答案はこのブラウザに保存されています。続けてAI採点するか、採点用プロンプトを作成してください。';
+ }catch(storageError){
+  $('submitted').textContent='提出ID：'+id+'。ただし、ブラウザへの保存に失敗しました。端末の空き容量・プライベートブラウズ設定を確認し、JSONバックアップ後に再試行してください。エラー：'+(storageError?.message||storageError);
+  console.error('答案保存エラー:',storageError);
+  alert('提出IDは発行しましたが、ブラウザへの保存に失敗しました。データが残らない可能性があるため、答案をコピーしてからJSONバックアップ・保存容量を確認してください。');
+ }
 }
 function makePrompt(){let id=$('scoreId').value||currentId,r=records.find(x=>x.id===id);if(!r){alert('先に解答を提出してください。');return}
 let txt=`あなたは東京大学入試英語の厳密な採点者です。問題の難易度に応じて10点満点で採点し、文法的に正しいだけで高得点にしないでください。意味の正確さを最重視し、重要な意味要素・論理関係・譲歩・条件・限定の欠落や誤読を適切に減点してください。\\n\\n採点目安：9.5～10点はほぼ完全、8～9点は軽微な問題のみ、6～7.5点は意味は概ね通るが明確な不正確さあり、4～5.5点は重大な誤りが複数、3.5点以下は大部分が不正確。正当な別解は認め、存在しない誤りを指摘しないでください。\\n\\n演習種類：${r.kind}\\n問題：${r.prompt}\\n答案：${r.answer}\\n\\n出力：総合点、文法・語法・構文・語彙自然さの各10点評価、誤りの指摘、改善答案、模範解答、詳しい解説、復習課題。和文英訳では平易で自然な英語への言い換えを重視。英文和訳では構文解析・修飾関係・文脈に即した語義選択を重視してください。`;
@@ -398,7 +425,18 @@ function buildKnowledgeFront(c){return chooseCardFront(c)||cleanCardTerm(c.corre
 function buildKnowledgeBack(c){const parts=[];if(c.correction)parts.push('正解・改善例：'+c.correction);if(c.reason||c.description)parts.push('意味・解説：'+(c.reason||c.description));if(c.example)parts.push('例文：'+c.example);if(c.quote&&c.correction)parts.push('誤答：'+c.quote);return parts.join('\n\n')||'解説は未登録です。必要に応じてカードを編集してください。';}
 function addKnowledgeFromCandidate(c){const type=knowledgeType(c);if(!type)return;const front=buildKnowledgeFront(c);if(!front||front==='要確認')return;const key=[type,normWeak(front)].join('|');let item=knowledgeItems.find(x=>x.key===key);if(!item){item={id:'K'+Math.random().toString(36).slice(2,9),key,type,title:front,front,back:buildKnowledgeBack(c),quote:c.quote||'',correction:c.correction||'',reason:c.reason||c.description||'',firstSeen:c.date||'',lastSeen:c.date||'',count:0,sourceRecordIds:[],rating:'',reviewCount:0};knowledgeItems.push(item);}else{if(!item.back||item.back==='説明は未登録です。')item.back=buildKnowledgeBack(c);if(!item.quote)item.quote=c.quote||'';if(!item.correction)item.correction=c.correction||'';}if(c.recordId&&!item.sourceRecordIds.includes(c.recordId)){item.sourceRecordIds.push(c.recordId);item.count++;item.lastSeen=[item.lastSeen,c.date].filter(Boolean).sort().at(-1)||item.lastSeen;}}
 function ingestRecordKnowledge(r){if(!r||!r.id)return;let cs=getDeductionCandidates(r);if(!cs.length)cs=getFeedbackCandidates(r);for(const c of cs){if(knowledgeType(c)){addKnowledgeFromCandidate(c);continue;}const signature=weakSignature(c);let existing=weaknessItems.find(w=>!w.excluded&&weakSignature(w)===signature);if(!existing){weaknessItems.push(candidateToWeak(c));continue;}if((existing.sourceRecordIds||[]).includes(c.recordId))continue;existing.evidence=Array.isArray(existing.evidence)?existing.evidence:[];existing.evidence.push({recordId:c.recordId,date:c.date,kind:c.kind,quote:c.quote||'',correction:c.correction||'',reason:c.reason||'',points:c.points});existing.sourceRecordIds=[...new Set([...(existing.sourceRecordIds||[]),c.recordId].filter(Boolean))];existing.recurrenceCount=existing.evidence.length;existing.lastSeen=[existing.lastSeen,c.date].filter(Boolean).sort().at(-1)||existing.lastSeen;if(existing.status==='mastered'||existing.status==='improving'||existing.status==='pending_mastery')existing.status='learning';}addModelAnswerKnowledge(r);persistKnowledge();localStorage.setItem(WEAKNESS_KEY,JSON.stringify(weaknessItems));}
-function renderKnowledgeLists(){const map={collocation:['collocation','collocationList','collocationCount'],vocabulary:['vocabulary','vocabularyList','vocabularyCount'],grammar:['grammar','grammarList','grammarCount']};for(const [key,[type,id,countId]] of Object.entries(map)){const a=knowledgeItems.filter(x=>x.type===type).sort((x,y)=>String(y.lastSeen).localeCompare(String(x.lastSeen)));$(countId).textContent=`（${a.length}件）`;$(id).innerHTML=a.length?'<ul>'+a.map(x=>`<li><strong>${esc(flashFront(x))}</strong><br>${esc(flashBack(x))}<span class="muted">（${esc(x.lastSeen||'日付不明')}・${x.count||1}回／理解度：${esc(x.rating||'未評価')}）</span></li>`).join('')+'</ul>':'<p class="muted">まだ記録がありません。</p>';}renderFlashcard();}
+function renderKnowledgeLists(){
+ // 単語帳UIを削除した後も残っている旧描画処理から、存在しない要素へアクセスしない。
+ const map={collocation:['collocation','collocationList','collocationCount'],vocabulary:['vocabulary','vocabularyList','vocabularyCount'],grammar:['grammar','grammarList','grammarCount']};
+ for(const [key,[type,id,countId]] of Object.entries(map)){
+  const listEl=$(id),countEl=$(countId);
+  if(!listEl&&!countEl) continue; // 現在の画面に単語帳リストがなければ何もしない
+  const a=knowledgeItems.filter(x=>x.type===type).sort((x,y)=>String(y.lastSeen).localeCompare(String(x.lastSeen)));
+  if(countEl) countEl.textContent=`（${a.length}件）`;
+  if(listEl) listEl.innerHTML=a.length?'<ul>'+a.map(x=>`<li><strong>${esc(flashFront(x))}</strong><br>${esc(flashBack(x))}<span class="muted">（${esc(x.lastSeen||'日付不明')}・${x.count||1}回／理解度：${esc(x.rating||'未評価')}）</span></li>`).join('')+'</ul>':'<p class="muted">まだ記録がありません。</p>';
+ }
+ renderFlashcard();
+}
 let flashDeck=[],flashIndex=0,flashRevealed=false;
 function startFlashcards(){const type=$('flashType')?.value||'all',order=$('flashOrder')?.value||'random';flashDeck=knowledgeItems.filter(x=>type==='all'||x.type===type);if(order==='unrated')flashDeck.sort((a,b)=>(a.rating?1:0)-(b.rating?1:0));else if(order==='missed')flashDeck.sort((a,b)=>(({ '×':0,'△':1,'〇':2}[a.rating]??3)-({'×':0,'△':1,'〇':2}[b.rating]??3)));else flashDeck.sort(()=>Math.random()-.5);flashIndex=0;flashRevealed=false;renderFlashcard();}
 function currentFlashcard(){return flashDeck[flashIndex]||null;}
