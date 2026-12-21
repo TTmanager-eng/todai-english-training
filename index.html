@@ -97,7 +97,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:15px}
 <div class="panel"><h2>採点結果を記録</h2>
 <label>対象の提出ID</label><input id="scoreId" placeholder="提出後に表示されるID">
 <div class="row"><div><label>総合得点（10点満点）</label><input id="score" type="number" min="0" max="10" step=".5"></div><div><label>文法（10点満点）</label><input id="grammar" type="number" min="0" max="10" step=".5"></div><div><label>語法（10点満点）</label><input id="usage" type="number" min="0" max="10" step=".5"></div><div><label>構文（10点満点）</label><input id="syntax" type="number" min="0" max="10" step=".5"></div><div><label>語彙・自然さ（10点満点）</label><input id="vocab" type="number" min="0" max="10" step=".5"></div></div>
-<label>添削・改善例・解説</label><textarea id="feedback" placeholder="ChatGPTの添削内容を貼り付けてください"></textarea>
+<label>外部AIの採点結果（JSONをそのまま貼り付け）</label><textarea id="feedback" placeholder="外部AIが返したJSON全体を貼り付けてください。保存時に得点・診断値・模範解答・解説を自動で読み取ります。"></textarea>
+<p class="muted">JSON全体を貼り付けると、score・grammar・usage・syntax・vocab・model_answer・feedbackを自動入力します。feedback内の「\\n」は実際の改行に変換して保存します。従来どおり解説本文だけを貼り付ける方法にも対応しています。</p>
 <button class="primary" onclick="saveScore()">採点結果を保存して添削PDFを開く</button>
 </div>
 </section>
@@ -341,13 +342,69 @@ async function makePrompt(idOverride){
   alert('採点プロンプトの作成に失敗しました。\n'+e.message);
  }finally{if(button)button.disabled=false;}
 }
-function saveScore(){let id=$('scoreId').value,r=records.find(x=>x.id===id);if(!r){alert('提出IDが見つかりません。');return}
-if($('score').value===''){alert('総合得点を入力してください。');return}let n=Number($('score').value);if(!Number.isFinite(n)||n<0||n>10){alert('総合得点は0〜10で入力してください。');return}
-const subs={};for(const k of ['grammar','usage','syntax','vocab']){const v=$(k).value;const num=v===''?null:Number(v);if(num!==null&&(!Number.isFinite(num)||num<0||num>10)){alert(k+'は0〜10で入力してください。');return;}subs[k]=num;}r.score=n;Object.assign(r,subs);r.feedback=$('feedback').value;ingestRecordKnowledge(r);save();printRecord(id)}
+function saveScore(){
+ let id=$('scoreId').value,r=records.find(x=>x.id===id);
+ if(!r){alert('提出IDが見つかりません。');return}
+ let raw=$('feedback').value.trim(), parsed=null, feedbackText=raw;
+ // Accept the complete JSON response from the external AI. JSON.parse converts
+ // standard \n escapes inside feedback into real line breaks.
+ if(raw){
+  try{
+   let candidate=raw;
+   const first=candidate.indexOf('{'), last=candidate.lastIndexOf('}');
+   if(first>=0&&last>first)candidate=candidate.slice(first,last+1);
+   const obj=JSON.parse(candidate);
+   if(obj&&typeof obj==='object'&&!Array.isArray(obj)&&
+      ('feedback' in obj||'score' in obj||'model_answer' in obj||'deductions' in obj)){
+    parsed=obj;
+    feedbackText=String(obj.feedback??'');
+   }
+  }catch(parseError){
+   // Backward compatibility: plain-text feedback can still be pasted.
+  }
+ }
+ if(parsed){
+  const total=Number(parsed.deduction_total);
+  const points=Array.isArray(parsed.deductions)?parsed.deductions.reduce((s,d)=>s+Number(d.points||0),0):null;
+  const score=Number(parsed.score);
+  if(!Number.isInteger(score)||score<0||score>10){
+   alert('JSON内のscoreが0〜10の整数ではありません。採点結果を確認してください。');return;
+  }
+  if(Number.isFinite(total)&&points!==null&&total!==points){
+   alert('JSON内のdeduction_totalとdeductionsの合計が一致しません。外部AIの出力を確認してください。');return;
+  }
+  r.score=score;
+  for(const k of ['grammar','usage','syntax','vocab']){
+   if(parsed[k]!==undefined&&parsed[k]!==null){
+    const v=Number(parsed[k]);
+    if(!Number.isInteger(v)||v<0||v>10){alert('JSON内の'+k+'は0〜10の整数である必要があります。');return;}
+    r[k]=v;
+   }
+  }
+  if(parsed.model_answer!==undefined)r.modelAnswer=String(parsed.model_answer);
+  if(parsed.improved_answer!==undefined)r.improvedAnswer=String(parsed.improved_answer);
+  if(Array.isArray(parsed.deductions))r.deductions=parsed.deductions;
+  r.deductionTotal=Number.isFinite(total)?total:(points??0);
+  $('score').value=String(r.score);
+  for(const k of ['grammar','usage','syntax','vocab'])$(k).value=r[k]??'';
+ }else{
+  if($('score').value===''){alert('総合得点を入力してください。JSON全体を貼り付けた場合は自動入力されます。');return}
+  const n=Number($('score').value);
+  if(!Number.isFinite(n)||n<0||n>10){alert('総合得点は0〜10で入力してください。');return}
+  r.score=n;
+  for(const k of ['grammar','usage','syntax','vocab']){
+   const v=$(k).value,num=v===''?null:Number(v);
+   if(num!==null&&(!Number.isFinite(num)||num<0||num>10)){alert(k+'は0〜10で入力してください。');return;}
+   r[k]=num;
+  }
+ }
+ r.feedback=feedbackText;
+ ingestRecordKnowledge(r);save();printRecord(id);
+}
 function printRecord(id){let r=records.find(x=>x.id===id);if(!r)return;let w=window.open('','_blank');if(!w){alert('ポップアップを許可してください。');return}
 const pdfBaseName=`${String(r.date||'日付不明').replace(/[^0-9-]/g,'')}_${String(r.kind||'演習').replace(/[\\\\/:*?"<>|]/g,'')}`;
 w.document.write(`<!doctype html><html lang="ja"><meta charset="utf-8"><title>${esc(pdfBaseName)}</title><style>body{font-family:Arial,"Noto Sans JP",sans-serif;max-width:800px;margin:35px auto;line-height:1.7;color:#172438}h1{font-size:22px;border-bottom:2px solid #142b4a;padding-bottom:10px}.box{white-space:pre-wrap;background:#f4f6fa;padding:14px;border-radius:8px}.score{font-size:25px;font-weight:bold}button{padding:10px 18px}@media print{button{display:none}}.weak-card{border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0;background:#fff}.report-preview{white-space:pre-wrap;line-height:1.75;background:#f7f9fc;border:1px solid var(--line);border-radius:10px;padding:16px;max-height:420px;overflow:auto}.knowledge-list{padding:10px 14px;background:#f8fafc;border:1px solid var(--line);border-radius:10px;margin:8px 0}.knowledge-list summary{cursor:pointer;font-weight:700;color:var(--navy)}.knowledge-list ul{padding-left:20px}.knowledge-list li{margin:7px 0;font-size:13px}.weak-card h4{margin:0 0 7px;color:var(--navy)}.weak-meta{font-size:12px;color:var(--muted);margin:6px 0}.weak-card blockquote{margin:8px 0;padding:8px 11px;background:#f5f7fa;border-left:3px solid #9bb5d5;font-size:13px}.weak-card button{margin:4px 4px 0 0;padding:8px 10px;font-size:12px}.status-tag{display:inline-block;background:#edf2f8;border-radius:20px;padding:3px 8px;font-size:11px;margin-right:5px}.chart-svg{width:100%;min-width:320px;height:auto;display:block}.preview-list{max-height:260px;overflow:auto;margin:8px 0}.flashcard{border:1px solid #cbd8e8;border-radius:16px;background:linear-gradient(145deg,#f7faff,#edf3fb);padding:24px;min-height:190px;display:flex;flex-direction:column;justify-content:center;cursor:pointer;text-align:center}.flashcard .fc-label{font-size:12px;color:var(--muted);margin-bottom:12px}.flashcard .fc-main{font-size:21px;font-weight:750;line-height:1.6;color:var(--navy);white-space:pre-wrap}.flashcard .fc-sub{font-size:14px;line-height:1.7;white-space:pre-wrap;margin-top:12px}.rating-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}.rating-row button{font-size:18px;padding:13px}.fc-o{background:#e7f5ed;color:#17633a}.fc-x{background:#fff0f0;color:#a32121}.fc-t{background:#fff7df;color:#76530b}@media(max-width:600px){.weak-card{padding:11px}}
-</style><h1>東大英語トレーニング｜添削票</h1><p>${r.date}｜${r.kind}｜提出ID：${r.id}</p><p class="score">総合得点：${r.score==null?'未採点':Number(r.score).toFixed(0)+'/10'}</p><h3>問題文</h3><div class="box">${esc(r.prompt)}</div><h3>自分の解答</h3><div class="box">${esc(r.answer)}</div><h3>模範解答</h3><div class="box">${esc(r.modelAnswer||"模範解答は旧形式の記録には保存されていません。新基準で再採点すると表示されます。")}</div><h3>項目別評価（各項目10点満点・総合点とは独立）</h3><p>文法：${r.grammar==null?'—':Number(r.grammar).toFixed(0)+'/10'}　語法：${r.usage==null?'—':Number(r.usage).toFixed(0)+'/10'}　構文：${r.syntax==null?'—':Number(r.syntax).toFixed(0)+'/10'}　語彙・自然さ：${r.vocab==null?'—':Number(r.vocab).toFixed(0)+'/10'}</p><h3>添削・改善例・解説</h3><div class="box">${esc(r.feedback||'未入力')}</div><p><button onclick="window.print()">印刷／PDF保存</button></p></html>`);w.document.close()}
+</style><h1>東大英語トレーニング｜添削票</h1><p>${r.date}｜${r.kind}｜提出ID：${r.id}</p><p class="score">総合得点：${r.score==null?'未採点':Number(r.score).toFixed(0)+'/10'}</p><h3>問題文</h3><div class="box">${esc(r.prompt)}</div><h3>自分の解答</h3><div class="box">${esc(r.answer)}</div><h3>模範解答</h3><div class="box">${esc(r.modelAnswer||"模範解答は未登録です。")}</div>${r.improvedAnswer?`<h3>改善答案</h3><div class="box">${esc(r.improvedAnswer)}</div>`:""}<h3>項目別評価（各項目10点満点・総合点とは独立）</h3><p>文法：${r.grammar==null?'—':Number(r.grammar).toFixed(0)+'/10'}　語法：${r.usage==null?'—':Number(r.usage).toFixed(0)+'/10'}　構文：${r.syntax==null?'—':Number(r.syntax).toFixed(0)+'/10'}　語彙・自然さ：${r.vocab==null?'—':Number(r.vocab).toFixed(0)+'/10'}</p><h3>添削・改善例・解説</h3><div class="box">${esc(r.feedback||'未入力')}</div><p><button onclick="window.print()">印刷／PDF保存</button></p></html>`);w.document.close()}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function exportJSON(){download('todai-english-backup.json',JSON.stringify({format:'todai-english-backup',version:2,records,questionHistory,studyLog,weaknessItems,knowledgeItems,exportedAt:new Date().toISOString()},null,2),'application/json')}
 function exportCSV(){let rows=[['id','date','kind','prompt','answer','score','grammar','usage','syntax','vocab','feedback'],...records.map(r=>[r.id,r.date,r.kind,r.prompt,r.answer,r.score,r.grammar,r.usage,r.syntax,r.vocab,r.feedback])];download('todai-english-history.csv',rows.map(a=>a.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n'),'text/csv')}
