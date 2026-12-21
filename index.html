@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>東大英語トレーニング</title>
-<meta name="app-version" content="3.1.9">
+<meta name="app-version" content="3.2.0">
 <style>
 :root{--navy:#142b4a;--blue:#3267a8;--bg:#f4f6fa;--line:#dce3ed;--muted:#68778c}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:#172438;font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif}
@@ -72,8 +72,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:15px}
 <div class="stat"><small>英文和訳 平均</small><strong id="avgJa">—</strong></div><div class="stat"><small>自由英作文 平均</small><strong id="avgEssay">—</strong></div>
 </div>
 <div class="panel"><h2>学習カレンダー</h2><p class="muted">実施した日にチェックを入れてください。3形式を別々に記録できます。チェックは自動保存されます。</p><div class="calendar-head"><button type="button" onclick="changeCalendarMonth(-1)">‹ 前月</button><strong id="calendarTitle"></strong><button type="button" onclick="changeCalendarMonth(1)">翌月 ›</button></div><div id="studyCalendar" class="calendar-grid"></div><p class="calendar-legend">青枠：今日　／　チェック：その日に演習を実施</p></div>
-<div class="panel"><h2>使い方</h2><ol class="muted"><li>「演習」で日付・形式・難易度を選ぶと、公開済みの日次問題が自動表示されます。毎日午前8時（日本時間）より前は当日分を取得できません。過去の日付も選択できます。</li><li>提出すると、採点用プロンプトを作成できます。</li><li>そのプロンプトをChatGPTに送り、採点結果を受け取ります。</li><li>採点結果を記録すると、履歴・分析に反映されます。</li><li>添削票はブラウザの「印刷」からPDF保存できます。</li></ol>
-<div class="notice">問題の取得とAI採点にはCloudflare Workerへの接続設定が必要です。問題は日付・形式・難易度に対応した固定バンクから取得します。出題履歴と学習データはブラウザ内に保存します。同じ端末・同じブラウザで利用してください。クラウド同期は未対応です。学習データは定期的にバックアップしてください。</div></div>
+<div class="panel"><h2>使い方</h2><ol class="muted"><li>「演習」で日付・形式・難易度を選ぶと、公開済みの日次問題が自動表示されます。毎日午前8時（日本時間）より前は当日分を取得できません。過去の日付も選択できます。</li><li>解答を提出して保存し、「採点用プロンプトを作成」を押します。</li><li>表示されたプロンプトをChatGPTなどの外部AIに貼り付け、採点を依頼します。</li><li>外部AIの採点結果を下の記録欄に入力すると、履歴・分析に反映されます。</li><li>添削票はブラウザの「印刷」からPDF保存できます。</li></ol>
+<div class="notice">問題の取得にはCloudflare Workerへの接続設定が必要です。問題は日付・形式・難易度に対応した固定バンクから取得します。出題履歴と学習データはブラウザ内に保存します。同じ端末・同じブラウザで利用してください。クラウド同期は未対応です。学習データは定期的にバックアップしてください。</div></div>
 </section>
 
 <section id="practice" class="view hidden">
@@ -90,19 +90,22 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:15px}
 <div class="auto-box"><strong>本日の問題</strong><p class="muted">問題は毎日午前8時（日本時間）に自動公開されます。公開前の問題は取得できません。日付・形式・難易度に対応する固定問題バンクから出題し、同じ条件では常に同じ問題が表示されます。</p><span id="questionStatus" class="muted question-status" role="status" aria-live="polite"></span></div>
 <label>問題文</label><p id="promptInstruction" class="muted">問題形式に応じた指示がここに表示されます。</p><div id="promptVisual" class="question prompt-display" aria-live="polite">公開済みの問題がここに表示されます。</div><textarea id="prompt" class="hidden" aria-hidden="true"></textarea>
 <label>自分の解答</label><textarea id="answer" placeholder="ここに解答を入力してください"></textarea>
-<div class="row"><button class="primary" onclick="submitAnswer()">解答を提出して保存</button><button onclick="gradeWithAI()">AIで採点してPDFを作成</button><button onclick="makePrompt()">採点用プロンプトを作成</button></div>
-<p class="muted">解答が書けたら「解答を提出して保存」を押し、「AIで採点してPDFを作成」を押してください。他のAIで採点したい場合は「採点用プロンプトを作成」を押し、採点結果と講評を以下の採点結果欄に貼り付けてください。</p>
+<div class="row"><button class="primary" onclick="submitAnswer()">解答を提出して保存</button><button onclick="makePrompt()">採点用プロンプトを作成</button></div>
+<p class="muted">解答を提出して保存した後、採点用プロンプトを作成し、ChatGPTなどの外部AIに貼り付けてください。採点結果を受け取ったら、下の記録欄に入力して保存します。</p>
+<div id="scoringPromptPanel" class="hidden" style="margin-top:12px"><label for="scoringPromptOutput">外部AIに送る採点用プロンプト</label><textarea id="scoringPromptOutput" rows="18" readonly style="min-height:320px"></textarea><div class="row"><button type="button" class="primary" onclick="copyScoringPrompt()">プロンプトをコピー</button><button type="button" onclick="document.getElementById('scoringPromptPanel').classList.add('hidden')">閉じる</button></div></div>
 <div id="submitted" class="notice hidden"></div>
 </div>
 <div class="panel"><h2>採点結果を記録</h2>
 <label>対象の提出ID</label><input id="scoreId" placeholder="提出後に表示されるID">
-<div class="row"><div><label>総合得点（10点満点）</label><input id="score" type="number" min="0" max="10" step=".5"></div><div><label>文法（10点満点）</label><input id="grammar" type="number" min="0" max="10" step=".5"></div><div><label>語法（10点満点）</label><input id="usage" type="number" min="0" max="10" step=".5"></div><div><label>構文（10点満点）</label><input id="syntax" type="number" min="0" max="10" step=".5"></div><div><label>語彙・自然さ（10点満点）</label><input id="vocab" type="number" min="0" max="10" step=".5"></div></div>
-<label>添削・改善例・解説</label><textarea id="feedback" placeholder="ChatGPTの添削内容を貼り付けてください"></textarea>
+<div class="row"><div><label>総合得点（10点満点）</label><input id="score" type="number" min="0" max="10" step="1"></div><div><label>文法（10点満点）</label><input id="grammar" type="number" min="0" max="10" step="1"></div><div><label>語法（10点満点）</label><input id="usage" type="number" min="0" max="10" step="1"></div><div><label>構文（10点満点）</label><input id="syntax" type="number" min="0" max="10" step="1"></div><div><label>語彙・自然さ（10点満点）</label><input id="vocab" type="number" min="0" max="10" step="1"></div></div>
+<label>改善答案（自分の答案を生かした修正版）</label><textarea id="improvedAnswer" placeholder="外部AIが提示した改善答案"></textarea>
+<label>模範解答</label><textarea id="modelAnswer" placeholder="外部AIが提示した模範解答"></textarea>
+<label>添削・解説</label><textarea id="feedback" placeholder="減点理由・構文解析・語彙や熟語の解説・復習事項など"></textarea>
 <button class="primary" onclick="saveScore()">採点結果を保存して添削PDFを開く</button>
 </div>
 </section>
 
-<section id="history" class="view hidden"><div class="panel"><h2>学習履歴</h2><div class="row"><button onclick="exportCSV()">CSVを書き出す</button><button onclick="exportJSON()">バックアップ（JSON）</button></div><p class="muted">再採点すると過去の得点・項目別得点・講評を新基準で上書きします。元の得点は保持されません。実行前にJSONバックアップを保存してください。再採点には答案数に応じてCloudflare Workers AIの利用枠を消費します。</p><p id="regradeProgress" class="muted" aria-live="polite">過去の答案は、学習履歴の各記録にある「新基準で再採点」から1件ずつ再採点できます。</p><div style="overflow:auto;margin-top:12px"><table><thead><tr><th>日付</th><th>種類</th><th>得点</th><th>状態</th><th>操作</th></tr></thead><tbody id="historyRows"></tbody></table></div></div></section>
+<section id="history" class="view hidden"><div class="panel"><h2>学習履歴</h2><div class="row"><button onclick="exportCSV()">CSVを書き出す</button><button onclick="exportJSON()">バックアップ（JSON）</button></div><p class="muted">外部AIで採点した結果を記録します。記録した得点は平均点・得点推移・弱点分析に反映されます。</p><div style="overflow:auto;margin-top:12px"><table><thead><tr><th>日付</th><th>種類</th><th>得点</th><th>状態</th><th>操作</th></tr></thead><tbody id="historyRows"></tbody></table></div></div></section>
 <section id="analysis" class="view hidden">
 <div class="panel"><h2>得点・弱点分析</h2><div class="grid"><div class="stat"><small>和文英訳平均</small><strong id="aEn">—</strong></div><div class="stat"><small>英文和訳平均</small><strong id="aJa">—</strong></div><div class="stat"><small>自由英作文平均</small><strong id="aEssay">—</strong></div><div class="stat"><small>全体平均</small><strong id="aAll">—</strong></div></div>
 <h3>得点推移・移動平均</h3><div class="row"><div><label>対象形式</label><select id="trendKind"><option value="all">全形式</option><option>和文英訳</option><option>英文和訳</option><option>自由英作文</option></select></div><div><label>移動平均（日）</label><select id="trendWindow"><option value="3">3日</option><option value="7" selected>7日</option><option value="14">14日</option><option value="30">30日</option></select></div></div><div id="trendChart" style="overflow-x:auto"></div><p id="trendSummary" class="muted"></p>
@@ -114,20 +117,20 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:15px}
 <h3>最新の内部分析・レポート本文</h3><div id="weaknessReport" class="report-preview">採点記録を保存すると、ここに弱点分析レポートが更新されます。</div>
 <details class="knowledge-list"><summary>弱点の個別管理（編集・除外・復習結果の記録）</summary><label>対象の弱点</label><select id="manageWeaknessSelect"><option value="">弱点を選択してください</option></select><div class="row"><button onclick="manageWeaknessAction('edit')">分類・内容を編集</button><button onclick="manageWeaknessAction('exclude')">除外／復元</button></div><div class="row"><button onclick="manageWeaknessAction('correct')">復習：正解</button><button onclick="manageWeaknessAction('incorrect')">復習：不正解</button></div><label>定着状態の手動変更</label><select id="manageWeaknessStatus"><option value="">状態を選択</option><option value="unconfirmed">要確認</option><option value="learning">学習中</option><option value="improving">改善傾向</option><option value="pending_mastery">定着確認中</option><option value="mastered">定着</option></select><button onclick="manageWeaknessAction('status')">状態を保存</button></details>
 </div>
-<div class="panel"><h2>ChatGPT復習問題プロンプト</h2><p class="muted">弱点分析レポートと必要な知識事項を組み込んだプロンプトを作成します。ChatGPTに貼り付ける際は、上のPDFレポートも一緒に添付できます。問題生成にWorkers AIは使用しません。</p><div class="grid"><div><label>対象</label><select id="reviewTarget"><option value="all">レポート中の全弱点</option><option value="priority">優先度の高い弱点</option></select></div><div><label>問題形式</label><select id="reviewFormat"><option value="mixed">混合</option><option value="translation">和訳・英訳</option><option value="grammar">文法・語法・構文</option><option value="essay">自由英作文</option></select></div><div><label>問題数</label><select id="reviewCount"><option>5</option><option>10</option><option>20</option></select></div><div><label>難易度</label><select id="reviewLevel"><option value="todai">東大レベル</option><option value="above">東大上位レベル</option><option value="basic">基礎確認</option></select></div><div><label>解答・解説</label><select id="reviewAnswers"><option value="later">解答は解答後に提示</option><option value="separate">最後にまとめて提示</option><option value="now">最初から表示</option></select></div></div><button class="primary" onclick="generateReviewPrompt()">復習用プロンプトを作成</button><textarea id="reviewPromptOutput" placeholder="ここに復習用プロンプトが生成されます。" style="margin-top:12px"></textarea><button onclick="copyReviewPrompt()">プロンプトをコピー</button></div>
+<div class="panel"><h2>ChatGPT復習問題プロンプト</h2><p class="muted">弱点分析レポートと必要な知識事項を組み込んだプロンプトを作成します。ChatGPTに貼り付ける際は、上のPDFレポートも一緒に添付できます。復習問題プロンプトの作成にCloudflare Workerは使用しません。</p><div class="grid"><div><label>対象</label><select id="reviewTarget"><option value="all">レポート中の全弱点</option><option value="priority">優先度の高い弱点</option></select></div><div><label>問題形式</label><select id="reviewFormat"><option value="mixed">混合</option><option value="translation">和訳・英訳</option><option value="grammar">文法・語法・構文</option><option value="essay">自由英作文</option></select></div><div><label>問題数</label><select id="reviewCount"><option>5</option><option>10</option><option>20</option></select></div><div><label>難易度</label><select id="reviewLevel"><option value="todai">東大レベル</option><option value="above">東大上位レベル</option><option value="basic">基礎確認</option></select></div><div><label>解答・解説</label><select id="reviewAnswers"><option value="later">解答は解答後に提示</option><option value="separate">最後にまとめて提示</option><option value="now">最初から表示</option></select></div></div><button class="primary" onclick="generateReviewPrompt()">復習用プロンプトを作成</button><textarea id="reviewPromptOutput" placeholder="ここに復習用プロンプトが生成されます。" style="margin-top:12px"></textarea><button onclick="copyReviewPrompt()">プロンプトをコピー</button></div>
 </section>
 
-<section id="manage" class="view hidden"><div class="panel"><h2>問題・データ管理</h2><p class="muted">学習データと自動出題履歴はこのブラウザのローカルストレージに保存されます。端末変更やブラウザデータ消去に備え、定期的にバックアップしてください。自動出題履歴は学習データとは別キーで管理されます。</p><label>バックアップJSONを読み込む</label><input id="importFile" type="file" accept="application/json"><button onclick="importJSON()">読み込む</button><h3>AI接続設定（Cloudflare Workers AI）</h3>
-<p class="muted">Cloudflare Workerを通じて新作問題の生成と答案の自動採点を行います。接続パスワードはこのブラウザ内に保存され、Workerへの通信時にのみ送信されます。</p>
+<section id="manage" class="view hidden"><div class="panel"><h2>問題・データ管理</h2><p class="muted">学習データと自動出題履歴はこのブラウザのローカルストレージに保存されます。端末変更やブラウザデータ消去に備え、定期的にバックアップしてください。自動出題履歴は学習データとは別キーで管理されます。</p><label>バックアップJSONを読み込む</label><input id="importFile" type="file" accept="application/json"><button onclick="importJSON()">読み込む</button><h3>問題バンク接続設定（Cloudflare Worker）</h3>
+<p class="muted">Cloudflare Workerから確定版の問題を取得します。答案の採点は外部AIで行います。接続パスワードはこのブラウザ内に保存され、Workerへの通信時にのみ送信されます。</p>
 <label>Worker URL</label><input id="workerUrl" type="url" placeholder="https://your-worker.workers.dev">
 <label>接続パスワード（APP_PASSWORD）</label><input id="workerPassword" type="password" autocomplete="new-password" placeholder="Cloudflareに登録したSecretの値">
-<div class="row"><button class="primary" onclick="saveAISettings()">AI接続設定を保存</button><button onclick="testAIConnection()">接続テスト</button></div>
+<div class="row"><button class="primary" onclick="saveAISettings()">Worker接続設定を保存</button><button onclick="testAIConnection()">接続テスト</button></div>
 <p id="aiStatus" class="muted" aria-live="polite">接続設定はまだ確認されていません。</p>
 <h3>データを全消去</h3><button onclick="clearData()">全データを削除</button></div></section>
 </main><footer>東大英語トレーニング｜2027年度入試対策</footer>
 <script>
 
-const APP_VERSION='3.1.6';
+const APP_VERSION='3.2.0';
 const KEY='todaiEnglishTraining_v1';let records=JSON.parse(localStorage.getItem(KEY)||'[]');let currentId='';
 const QUESTION_KEY='todaiEnglishQuestionHistory_v1';
 let questionHistory=JSON.parse(localStorage.getItem(QUESTION_KEY)||'[]');
@@ -225,7 +228,7 @@ function saveAISettings(){
  const url=$('workerUrl').value.trim().replace(/\/+$/,'');const password=$('workerPassword').value;
  if(!url||!/^https:\/\//i.test(url)){alert('https:// から始まるWorker URLを入力してください。');return;}
  if(!password){alert('接続パスワードを入力してください。');return;}
- localStorage.setItem(AI_CONFIG_KEY,JSON.stringify({url,password}));$('aiStatus').textContent='設定を保存しました。接続テストを実行してください。';alert('AI接続設定を保存しました。');
+ localStorage.setItem(AI_CONFIG_KEY,JSON.stringify({url,password}));$('aiStatus').textContent='設定を保存しました。接続テストを実行してください。';alert('Worker接続設定を保存しました。');
 }
 async function callWorker(path,payload){
  const cfg=getAISettings();if(!cfg.url||!cfg.password)throw new Error('先に「問題・データ管理」でWorker URLと接続パスワードを保存してください。');
@@ -235,78 +238,8 @@ async function callWorker(path,payload){
 }
 async function testAIConnection(){
  $('aiStatus').textContent='接続を確認しています…';
- try{const data=await callWorker('/api/health',{});$('aiStatus').textContent='接続成功：'+(data.provider||'Workers AI')+' / '+(data.model||'モデル確認済み');alert('Cloudflare Workers AIへの接続に成功しました。');}
+ try{const data=await callWorker('/api/health',{});$('aiStatus').textContent='接続成功：'+(data.provider||'問題バンク')+' / '+(data.version||'接続確認済み');alert('Cloudflare Workerへの接続に成功しました。');}
  catch(e){$('aiStatus').textContent='接続失敗：'+e.message;alert('接続に失敗しました。\n'+e.message);}
-}
-async function gradeWithAI(){
- const id=$('scoreId').value||currentId;const r=records.find(x=>x.id===id);if(!r){alert('先に答案を提出して保存してください。');return;}
- const btns=[...document.querySelectorAll('button')];const btn=btns.find(b=>b.getAttribute('onclick')==='gradeWithAI()');if(btn)btn.disabled=true;
- $('submitted').classList.remove('hidden');$('submitted').textContent='AIが答案を採点しています。しばらくお待ちください…';
- try{
-  const result=await callWorker('/api/grade',{kind:r.kind,prompt:r.prompt,answer:r.answer,meta:{date:r.date,difficulty:r.difficulty,level:r.level||(Number(r.difficulty)===4?'A':'B')}});
-  r.score=result.score;r.grammar=result.grammar;r.usage=result.usage;r.syntax=result.syntax;r.vocab=result.vocab;r.feedback=result.feedback;r.modelAnswer=result.model_answer||'';r.deductions=Array.isArray(result.deductions)?result.deductions:[];r.deductionTotal=result.deduction_total??null;r.scoringMethod=result.scoring_method||'';r.gradedAt=new Date().toISOString();ingestRecordKnowledge(r);save();
-  $('scoreId').value=r.id;$('score').value=r.score;$('grammar').value=r.grammar;$('usage').value=r.usage;$('syntax').value=r.syntax;$('vocab').value=r.vocab;$('feedback').value=r.feedback;
-  $('submitted').textContent='AI採点が完了しました。総合得点：'+r.score+'/10。添削票を開きます。';printRecord(r.id);
- }catch(e){$('submitted').textContent='AI採点に失敗しました：'+e.message;alert('AI採点に失敗しました。\n'+e.message);}
- finally{if(btn)btn.disabled=false;}
-}
-
-// 過去の答案を選択した1件だけ、新しい整数減点基準で再採点して上書きする。
-let regradeInProgress = false;
-async function regradeRecord(id) {
- if (regradeInProgress) return;
- const r = records.find(x => x.id === id);
- if (!r || r.score == null || !r.kind || !r.prompt || !r.answer) {
-  alert('この記録は再採点できません。'); return;
- }
- const cfg = getAISettings();
- if (!cfg.url || !cfg.password) {
-  alert('先に「問題・データ管理」でWorker URLと接続パスワードを保存してください。'); return;
- }
- if (!confirm(
-  `${r.date}・${r.kind}（提出ID：${r.id}）を新基準で再採点します。\n`+
-  'この1件の旧得点・講評・項目別評価は新しい結果で上書きされ、元には戻せません。\n'+
-  'Cloudflare Workers AIの利用枠を1回分消費します。続行しますか？'
- )) return;
- regradeInProgress = true;
- const button = document.querySelector(`[data-regrade-id="${CSS.escape(id)}"]`);
- if (button) button.disabled = true;
- const status = $('regradeProgress');
- status.textContent = `${r.date}の答案を再採点しています…`;
- try {
-  const result = await callWorker('/api/grade', {
-   kind:r.kind, prompt:r.prompt, answer:r.answer,
-   meta:{date:r.date,difficulty:r.difficulty,level:r.level||(Number(r.difficulty)===4?'A':'B')}
-  });
-  if (!Number.isInteger(Number(result.score)) ||
-      !Number.isInteger(Number(result.deduction_total)) ||
-      !Array.isArray(result.deductions) ||
-      result.scoring_method !== '東大英語10点初期得点・厳格整数減点方式' ||
-      result.deductions.some(d => !Number.isInteger(Number(d.points)))) {
-   throw new Error('Workerが整数減点方式の結果を返していません。Worker v3.6.0がデプロイされているか確認してください。');
-  }
-  r.score = Number(result.score);
-  r.grammar = result.grammar;
-  r.usage = result.usage;
-  r.syntax = result.syntax;
-  r.vocab = result.vocab;
-  r.feedback = result.feedback;
-  r.modelAnswer = result.model_answer || '';
-  r.gradedAt = new Date().toISOString();
-  r.scoringMethod = result.scoring_method;
-  r.deductionTotal = Number(result.deduction_total);
-  r.deductions = result.deductions;
-  ingestRecordKnowledge(r);
-  save();
-  status.textContent = `再採点完了：${r.date}・${r.kind}、${r.score}/10点。旧得点を上書きしました。`;
-  printRecord(r.id);
- } catch(e) {
-  status.textContent = `再採点失敗：${e.message}。この答案の旧得点は維持されています。`;
-  alert('再採点に失敗しました。\n'+e.message);
- } finally {
-  regradeInProgress = false;
-  if (button) button.disabled = false;
- }
 }
 
 function showTab(t){document.querySelectorAll('.view').forEach(x=>x.classList.add('hidden'));$(t).classList.remove('hidden');document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===t));render();}
@@ -343,7 +276,7 @@ function render(){
  let s=scored(),en=s.filter(x=>x.kind==='和文英訳'),ja=s.filter(x=>x.kind==='英文和訳'),fw=s.filter(x=>x.kind==='自由英作文');
  $('countAll').textContent=records.length;$('avgAll').textContent=avg(s);$('avgEn').textContent=avg(en);$('avgJa').textContent=avg(ja);if($('avgEssay'))$('avgEssay').textContent=avg(fw);
  $('aEn').textContent=avg(en);$('aJa').textContent=avg(ja);if($('aEssay'))$('aEssay').textContent=avg(fw);$('aAll').textContent=avg(s);
- $('historyRows').innerHTML=records.slice().reverse().map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.kind)}</td><td>${x.score==null?'未採点':Math.round(Number(x.score))+'/10'}</td><td>${x.score==null?'提出済み':'採点済み'}</td><td><button onclick="printRecord('${esc(x.id)}')">添削票</button> ${x.score!=null?`<button data-regrade-id="${esc(x.id)}" onclick="regradeRecord('${esc(x.id)}')">新基準で再採点</button>`:''} <button class="danger" onclick="deleteRecord('${esc(x.id)}')">削除</button></td></tr>`).join('')||'<tr><td colspan="5">まだ記録がありません。</td></tr>';
+ $('historyRows').innerHTML=records.slice().reverse().map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.kind)}</td><td>${x.score==null?'未採点':Math.round(Number(x.score))+'/10'}</td><td>${x.score==null?'提出済み':'採点済み'}</td><td><button onclick="printRecord('${esc(x.id)}')">添削票</button> <button class="danger" onclick="deleteRecord('${esc(x.id)}')">削除</button></td></tr>`).join('')||'<tr><td colspan="5">まだ記録がありません。</td></tr>';
  let fields=['grammar','usage','syntax','vocab'],names=['文法','語法','構文','語彙・自然さ'];
  $('weakness').innerHTML=fields.map((f,i)=>{let a=s.filter(x=>x[f]!=null&&Number.isFinite(Number(x[f])));return `<p>${names[i]}：${a.length?(a.reduce((z,x)=>z+Number(x[f]),0)/a.length).toFixed(1)+'/10 ('+a.length+'件)':'データ不足'}</p>`}).join('');
  renderCalendar();renderAnalysis();
@@ -369,6 +302,8 @@ function submitAnswer(){
 
  // 先にIDを画面へ反映する。保存や描画で例外が起きても、提出IDが消えないようにする。
  $('scoreId').value=id;
+ $('scoringPromptPanel')?.classList.add('hidden');
+ $('score').value='';$('grammar').value='';$('usage').value='';$('syntax').value='';$('vocab').value='';$('improvedAnswer').value='';$('modelAnswer').value='';$('feedback').value='';
  $('submitted').classList.remove('hidden');
  $('submitted').setAttribute('role','status');
  $('submitted').setAttribute('aria-live','polite');
@@ -379,27 +314,46 @@ function submitAnswer(){
   localStorage.setItem(KEY,JSON.stringify(records));
   localStorage.setItem(STUDY_KEY,JSON.stringify(studyLog));
   try{render();}catch(renderError){console.error('保存後の画面更新エラー:',renderError);}
-  $('submitted').textContent='保存されました。提出ID：'+id+'。この答案はこのブラウザに保存されています。続けてAI採点するか、採点用プロンプトを作成してください。';
+  $('submitted').textContent='保存されました。提出ID：'+id+'。この答案はこのブラウザに保存されています。採点用プロンプトを作成してください。';
  }catch(storageError){
   $('submitted').textContent='提出ID：'+id+'。ただし、ブラウザへの保存に失敗しました。端末の空き容量・プライベートブラウズ設定を確認し、JSONバックアップ後に再試行してください。エラー：'+(storageError?.message||storageError);
   console.error('答案保存エラー:',storageError);
   alert('提出IDは発行しましたが、ブラウザへの保存に失敗しました。データが残らない可能性があるため、答案をコピーしてからJSONバックアップ・保存容量を確認してください。');
  }
 }
-function makePrompt(){let id=$('scoreId').value||currentId,r=records.find(x=>x.id===id);if(!r){alert('先に解答を提出してください。');return}
-let txt=`あなたは東京大学入試英語の厳密な採点者です。問題の難易度に応じて10点満点で採点し、文法的に正しいだけで高得点にしないでください。意味の正確さを最重視し、重要な意味要素・論理関係・譲歩・条件・限定の欠落や誤読を適切に減点してください。\\n\\n採点目安：9.5～10点はほぼ完全、8～9点は軽微な問題のみ、6～7.5点は意味は概ね通るが明確な不正確さあり、4～5.5点は重大な誤りが複数、3.5点以下は大部分が不正確。正当な別解は認め、存在しない誤りを指摘しないでください。\\n\\n演習種類：${r.kind}\\n問題：${r.prompt}\\n答案：${r.answer}\\n\\n出力：総合点、文法・語法・構文・語彙自然さの各10点評価、誤りの指摘、改善答案、模範解答、詳しい解説、復習課題。和文英訳では平易で自然な英語への言い換えを重視。英文和訳では構文解析・修飾関係・文脈に即した語義選択を重視してください。`;
-navigator.clipboard?.writeText(txt).then(()=>alert('採点用プロンプトをコピーしました。利用したいAIに貼り付けて採点を依頼してください。')).catch(()=>prompt('この文章をコピーしてください',txt));
+function makePrompt(){
+ const id=$('scoreId').value||currentId;
+ const r=records.find(x=>x.id===id);
+ if(!r){alert('先に解答を提出してください。');return;}
+ const common=`あなたは2027年度東京大学入試英語の採点・添削を担当する専門家です。以下の問題文と受験生答案だけを根拠に、厳密かつ公平に評価してください。\n\n【最重要原則】\n1. 総合点は10点満点。最初に10点を置き、答案中に実在する独立した不備だけを整数点で減点し、0点を下限とする。小数点は一切使わない。\n2. 意味・論理の正確さを最重視する。文法的に正しいだけで高得点にせず、重要な意味要素・否定・比較・条件・譲歩・因果・限定・指示関係の欠落や誤読を確認する。\n3. 模範解答と表現が違うだけの自然で正確な別解は減点しない。「より自然な言い方がある」という好みだけで減点しない。\n4. 答案に存在しない誤りを作らない。誤りを指摘するときは答案から完全一致する短い引用を示す。引用できない指摘は減点しない。\n5. 同じ根本原因を複数項目で重複減点しない。各減点は独立した修正対象に限る。\n6. 1点＝軽微な客観的誤り、2点＝明確な局所的誤り・中程度の意味ずれ、3点＝重要な意味要素や論理関係の誤り、4点＝中心部分の意味を大きく損なう誤り、5点＝中心命題の反転・設問の中心課題からの逸脱など重大な不備。\n7. 総合点は減点合計と必ず一致させる。減点合計が8点以上、または総合0〜2点の場合は、答案全体がほぼ成立していない具体的根拠を再確認する。\n8. 文法・語法・構文・語彙の各診断値は、それぞれ独立した10点満点の整数。総合点を機械的に平均・合算しない。\n9. 構文を理由に減点する場合は、原文の構文、答案が成立させている構文、両者の具体的不一致と意味への影響を説明する。文法的に成立する別構文を不当に減点しない。\n10. 改善答案は受験生の答案を土台にし、正しい部分を残して誤り・不足だけを修正する。模範解答とは別に作成する。\n11. 講評は日本語で、具体的・段階的に説明する。根拠のない断定や不確かな文法用語は避ける。\n\n【減点・得点の到達水準】\n10点：意味・論理・表現に実質的な不備がない。\n9点：意味・論理は正確で、ごく軽微な瑕疵が1件程度。\n8点：全体として正確だが、局所的な明確な誤りが1件、または軽微な誤りが複数。\n7点：大意は保つが、重要語句の誤訳・意味要素の欠落・構文解釈の誤り・複数の明確な誤りがある。\n6点：中心内容は理解できるが、重要な意味のずれ・欠落や複数の問題がある。\n5点以下：中心命題・論理関係の誤認、重要情報の複数欠落、設問不適合など重大な問題がある。\nこの基準は得点分布を強制するものではなく、答案の実態に合わせる。\n\n【演習種類別の評価】\n`;
+ let criteria='';
+ if(r.kind==='和文英訳') criteria=`和文英訳：原文の命題・情報・含意、視点、時制、否定・比較・譲歩・条件・因果・限定を保持しているか。主語・述語、修飾先、節の関係、準動詞、関係詞などを原文から構文解析して答案と照合する。文法・動詞の補文・前置詞・語形・語順・コロケーション・語彙選択を確認する。日本語の比喩や抽象表現は、意味を保つ自然な英語への言い換えを認める。平易で自然な英語を高く評価する。模範解答と改善答案は英語のみ。\n`;
+ else if(r.kind==='英文和訳') criteria=`英文和訳：採点前に原文を文ごとに構文解析し、主節・従属節・S/V/O/C・修飾関係・同格・挿入・倒置・省略・that節・whether節・形式主語it・関係詞節・分詞構文・動名詞句・不定詞句を必要に応じて確認する。答案の係り受け・論理関係・否定・比較・譲歩・条件・因果・指示語・文脈上の語義を照合する。日本語として自然で、原文にない情報を加えない訳を評価する。模範解答と改善答案は日本語のみ。\n`;
+ else criteria=`自由英作文：設問への適合、主張の明確さと一貫性、論理展開、理由と具体例の妥当性、反論への対応（設問が求める場合）、文法・構文・語法・語彙・自然さを評価する。設問が求めていない反論や独創性、高度な語彙を必須にしない。語数制限は問題文に明記されている場合のみ適用し、60〜80語等の指定があれば10語不足／超過ごとに1点、最大4点を減点する。同じ原因を内容面と語数面で重複減点しない。改善答案と模範解答は英語のみ。\n`;
+ const output=`【必須の出力形式】\n1. 総合得点：整数/10\n2. 減点内訳：各減点を必ず1行ずつ「・【分類／-整数点】答案：「答案中の完全一致引用」→ 改善：「修正案」。理由：具体的説明。」の形式で列挙する。引用は答案本文と一字一句一致させる。減点がない場合は「減点なし」と明記し、減点合計と総合得点の計算を示す。\n3. 項目別診断：文法、語法、構文、語彙・自然さを各整数/10で示す。自由英作文では必要に応じて設問適合・論理展開・具体性も補足する。\n4. 原文の構文・意味分析：和文英訳／英文和訳では、文の骨格・修飾関係・論理関係・重要な意味要素を整理する。自由英作文では設問の要求を分解する。\n5. 改善答案：受験生の答案の正しい部分を最大限残した完成答案。\n6. 模範解答：別解として完成度の高い答案。演習種類に合った言語のみで示す。\n7. 詳細解説：総合評価、意味・論理、構文、文法、語法、語彙・自然さ、良かった点を見出しで分ける。構文上の減点がある場合は原文構文・答案構文・意味への影響の3点を明示する。\n8. 関連語彙・熟語：今回の問題に関連する重要表現、類義表現、コロケーション、慣用句を意味・用法・例文付きで示す。\n9. 復習課題：今回の誤りを再発させないための具体的な確認事項または短い練習問題。\n\n点数はすべて整数。採点結果を曖昧な表現で済ませず、答案中の具体的根拠に結び付けてください。答案にない誤りは指摘しないでください。\n\n【演習種類】${r.kind}\n【日付】${r.date}\n【難易度】レベル${r.level||'B'}\n\n【問題文】\n${r.prompt}\n\n【受験生の答案】\n${r.answer}\n\n以上を採点してください。`;
+ const txt=common+criteria+'\n'+output;
+ $('scoringPromptOutput').value=txt;
+ $('scoringPromptPanel').classList.remove('hidden');
+ $('scoringPromptPanel').scrollIntoView({behavior:'smooth',block:'center'});
+ copyScoringPrompt(false);
 }
+async function copyScoringPrompt(showMessage=true){
+ const txt=$('scoringPromptOutput').value;
+ if(!txt){alert('先に採点用プロンプトを作成してください。');return;}
+ try{await navigator.clipboard.writeText(txt);if(showMessage)alert('採点用プロンプトをコピーしました。外部AIに貼り付けてください。');}
+ catch{ $('scoringPromptOutput').focus();$('scoringPromptOutput').select();alert('自動コピーできませんでした。表示された文章を選択してコピーしてください。'); }
+}
+
 function saveScore(){let id=$('scoreId').value,r=records.find(x=>x.id===id);if(!r){alert('提出IDが見つかりません。');return}
-if($('score').value===''){alert('総合得点を入力してください。');return}let n=Number($('score').value);if(!Number.isFinite(n)||n<0||n>10){alert('総合得点は0〜10で入力してください。');return}
-const subs={};for(const k of ['grammar','usage','syntax','vocab']){const v=$(k).value;const num=v===''?null:Number(v);if(num!==null&&(!Number.isFinite(num)||num<0||num>10)){alert(k+'は0〜10で入力してください。');return;}subs[k]=num;}r.score=n;Object.assign(r,subs);r.feedback=$('feedback').value;ingestRecordKnowledge(r);save();printRecord(id)}
+if($('score').value===''){alert('総合得点を入力してください。');return}let n=Number($('score').value);if(!Number.isInteger(n)||n<0||n>10){alert('総合得点は0〜10の整数で入力してください。');return}
+const subs={};for(const k of ['grammar','usage','syntax','vocab']){const v=$(k).value;const num=v===''?null:Number(v);if(num!==null&&(!Number.isInteger(num)||num<0||num>10)){alert(k+'は0〜10の整数で入力してください。');return;}subs[k]=num;}r.score=n;Object.assign(r,subs);r.improvedAnswer=$('improvedAnswer').value;r.modelAnswer=$('modelAnswer').value;r.feedback=$('feedback').value;r.gradedAt=new Date().toISOString();ingestRecordKnowledge(r);save();printRecord(id)}
 function printRecord(id){let r=records.find(x=>x.id===id);if(!r)return;let w=window.open('','_blank');if(!w){alert('ポップアップを許可してください。');return}
 const pdfBaseName=`${String(r.date||'日付不明').replace(/[^0-9-]/g,'')}_${String(r.kind||'演習').replace(/[\\\\/:*?"<>|]/g,'')}`;
 w.document.write(`<!doctype html><html lang="ja"><meta charset="utf-8"><title>${esc(pdfBaseName)}</title><style>body{font-family:Arial,"Noto Sans JP",sans-serif;max-width:800px;margin:35px auto;line-height:1.7;color:#172438}h1{font-size:22px;border-bottom:2px solid #142b4a;padding-bottom:10px}.box{white-space:pre-wrap;background:#f4f6fa;padding:14px;border-radius:8px}.score{font-size:25px;font-weight:bold}button{padding:10px 18px}@media print{button{display:none}}.weak-card{border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0;background:#fff}.report-preview{white-space:pre-wrap;line-height:1.75;background:#f7f9fc;border:1px solid var(--line);border-radius:10px;padding:16px;max-height:420px;overflow:auto}.knowledge-list{padding:10px 14px;background:#f8fafc;border:1px solid var(--line);border-radius:10px;margin:8px 0}.knowledge-list summary{cursor:pointer;font-weight:700;color:var(--navy)}.knowledge-list ul{padding-left:20px}.knowledge-list li{margin:7px 0;font-size:13px}.weak-card h4{margin:0 0 7px;color:var(--navy)}.weak-meta{font-size:12px;color:var(--muted);margin:6px 0}.weak-card blockquote{margin:8px 0;padding:8px 11px;background:#f5f7fa;border-left:3px solid #9bb5d5;font-size:13px}.weak-card button{margin:4px 4px 0 0;padding:8px 10px;font-size:12px}.status-tag{display:inline-block;background:#edf2f8;border-radius:20px;padding:3px 8px;font-size:11px;margin-right:5px}.chart-svg{width:100%;min-width:320px;height:auto;display:block}.preview-list{max-height:260px;overflow:auto;margin:8px 0}.flashcard{border:1px solid #cbd8e8;border-radius:16px;background:linear-gradient(145deg,#f7faff,#edf3fb);padding:24px;min-height:190px;display:flex;flex-direction:column;justify-content:center;cursor:pointer;text-align:center}.flashcard .fc-label{font-size:12px;color:var(--muted);margin-bottom:12px}.flashcard .fc-main{font-size:21px;font-weight:750;line-height:1.6;color:var(--navy);white-space:pre-wrap}.flashcard .fc-sub{font-size:14px;line-height:1.7;white-space:pre-wrap;margin-top:12px}.rating-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}.rating-row button{font-size:18px;padding:13px}.fc-o{background:#e7f5ed;color:#17633a}.fc-x{background:#fff0f0;color:#a32121}.fc-t{background:#fff7df;color:#76530b}@media(max-width:600px){.weak-card{padding:11px}}
-</style><h1>東大英語トレーニング｜添削票</h1><p>${r.date}｜${r.kind}｜提出ID：${r.id}</p><p class="score">総合得点：${r.score==null?'未採点':Number(r.score).toFixed(0)+'/10'}</p><h3>問題文</h3><div class="box">${esc(r.prompt)}</div><h3>自分の解答</h3><div class="box">${esc(r.answer)}</div><h3>模範解答</h3><div class="box">${esc(r.modelAnswer||"模範解答は旧形式の記録には保存されていません。新基準で再採点すると表示されます。")}</div><h3>項目別評価（各項目10点満点・総合点とは独立）</h3><p>文法：${r.grammar==null?'—':Number(r.grammar).toFixed(0)+'/10'}　語法：${r.usage==null?'—':Number(r.usage).toFixed(0)+'/10'}　構文：${r.syntax==null?'—':Number(r.syntax).toFixed(0)+'/10'}　語彙・自然さ：${r.vocab==null?'—':Number(r.vocab).toFixed(0)+'/10'}</p><h3>添削・改善例・解説</h3><div class="box">${esc(r.feedback||'未入力')}</div><p><button onclick="window.print()">印刷／PDF保存</button></p></html>`);w.document.close()}
+</style><h1>東大英語トレーニング｜添削票</h1><p>${r.date}｜${r.kind}｜提出ID：${r.id}</p><p class="score">総合得点：${r.score==null?'未採点':Number(r.score).toFixed(0)+'/10'}</p><h3>問題文</h3><div class="box">${esc(r.prompt)}</div><h3>自分の解答</h3><div class="box">${esc(r.answer)}</div><h3>改善答案</h3><div class="box">${esc(r.improvedAnswer||"未入力")}</div><h3>模範解答</h3><div class="box">${esc(r.modelAnswer||"未入力")}</div><h3>項目別評価（各項目10点満点・総合点とは独立）</h3><p>文法：${r.grammar==null?'—':Number(r.grammar).toFixed(0)+'/10'}　語法：${r.usage==null?'—':Number(r.usage).toFixed(0)+'/10'}　構文：${r.syntax==null?'—':Number(r.syntax).toFixed(0)+'/10'}　語彙・自然さ：${r.vocab==null?'—':Number(r.vocab).toFixed(0)+'/10'}</p><h3>採点理由・詳細解説</h3><div class="box">${esc(r.feedback||'未入力')}</div><p><button onclick="window.print()">印刷／PDF保存</button></p></html>`);w.document.close()}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function exportJSON(){download('todai-english-backup.json',JSON.stringify({format:'todai-english-backup',version:2,records,questionHistory,studyLog,weaknessItems,knowledgeItems,exportedAt:new Date().toISOString()},null,2),'application/json')}
-function exportCSV(){let rows=[['id','date','kind','prompt','answer','score','grammar','usage','syntax','vocab','feedback'],...records.map(r=>[r.id,r.date,r.kind,r.prompt,r.answer,r.score,r.grammar,r.usage,r.syntax,r.vocab,r.feedback])];download('todai-english-history.csv',rows.map(a=>a.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n'),'text/csv')}
+function exportCSV(){let rows=[['id','date','kind','prompt','answer','score','grammar','usage','syntax','vocab','improvedAnswer','modelAnswer','feedback','gradedAt'],...records.map(r=>[r.id,r.date,r.kind,r.prompt,r.answer,r.score,r.grammar,r.usage,r.syntax,r.vocab,r.improvedAnswer,r.modelAnswer,r.feedback,r.gradedAt])];download('todai-english-history.csv',rows.map(a=>a.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n'),'text/csv')}
 function download(n,c,t){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:t}));a.download=n;a.click();URL.revokeObjectURL(a.href)}
 function importJSON(){let f=$('importFile').files[0];if(!f)return;let rd=new FileReader();rd.onload=()=>{try{let d=JSON.parse(rd.result);if(Array.isArray(d)){records=d;}else if(d&&Array.isArray(d.records)){records=d.records;questionHistory=Array.isArray(d.questionHistory)?d.questionHistory:[];studyLog=d.studyLog&&typeof d.studyLog==='object'?d.studyLog:{};weaknessItems=Array.isArray(d.weaknessItems)?d.weaknessItems:weaknessItems;knowledgeItems=Array.isArray(d.knowledgeItems)?d.knowledgeItems:knowledgeItems;localStorage.setItem(WEAKNESS_KEY,JSON.stringify(weaknessItems));persistKnowledge();localStorage.setItem(QUESTION_KEY,JSON.stringify(questionHistory));localStorage.setItem(STUDY_KEY,JSON.stringify(studyLog));}else throw new Error('形式が違います');save();alert('学習記録・出題履歴・学習カレンダーを読み込みました。');}catch(e){alert('JSONを読み込めませんでした。旧形式または本アプリのバックアップJSONを選択してください。');}};rd.readAsText(f)}
 function clearData(){if(confirm('学習記録・出題履歴・学習カレンダーをすべて削除します。この操作は取り消せません。')){records=[];questionHistory=[];studyLog={};weaknessItems=[];knowledgeItems=[];localStorage.removeItem(KNOWLEDGE_KEY);localStorage.removeItem(WEAKNESS_KEY);localStorage.removeItem(QUESTION_KEY);localStorage.removeItem(STUDY_KEY);save()}}
